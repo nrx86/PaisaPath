@@ -1,13 +1,15 @@
 import { TransactionProvider } from './context/TransactionContext'
-import { useState } from 'react'
+import { act, useState } from 'react'
 import './App.css'
 import Transactions from './pages/Transactions'
 import Dashboard from './pages/Dashboard' 
 import Budgets from './pages/Budgets'
 import SavingsGoals from './pages/SavingsGoals'
 import Insights from './pages/Insights'
+import CanIAfford from './pages/CanIAfford'
+import Settings from './pages/Settings'
 
-const navItems = ['Dashboard', 'Transactions', 'Budgets', 'Savings Goals', 'Insights']
+const navItems = ['Dashboard', 'Transactions', 'Budgets', 'Savings Goals', 'Insights', 'Can I Afford This?', 'Settings' ]
 
 function App() {
   const [activeNav, setActiveNav] = useState('Dashboard')
@@ -31,7 +33,7 @@ function App() {
               onClick={() => setActiveNav(item)}
             >
               <span className="nav-symbol">
-                {['▦', '↔', '◷', '◎', '⌁'][index]}
+                {['▦', '↔', '◷', '◎', '⌁', '✓', '⚙'][index]}
               </span>
               {item}
             </button>
@@ -73,6 +75,10 @@ function App() {
   <SavingsGoals />
 ) : activeNav === 'Insights' ? (
   <Insights />
+) : activeNav === 'Can I Afford This?' ? (
+  <CanIAfford />
+) : activeNav === 'Settings' ? (
+  <Settings />
 ) : (
   <section className="welcome-section">
     <div>

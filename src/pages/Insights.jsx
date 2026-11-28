@@ -29,7 +29,7 @@ ChartJS.register(
 )
 
 function Insights() {
-  const { transactions } = useTransactions()
+  const { transactions, openingBalance } = useTransactions()
 
   const analytics = useMemo(() => {
     const income = transactions
@@ -40,7 +40,11 @@ function Insights() {
       .filter((item) => item.type === 'expense')
       .reduce((total, item) => total + item.amount, 0)
 
+    // Net savings excludes the opening balance
     const savings = income - expenses
+
+    // Overall recorded balance includes the opening balance
+    const recordedBalance = openingBalance + savings
 
     const savingsRate = income > 0
       ? (savings / income) * 100
@@ -74,15 +78,16 @@ function Insights() {
       income,
       expenses,
       savings,
+      recordedBalance,
       savingsRate,
       categories,
       monthlyTotals,
       months,
     }
-  }, [transactions])
+  }, [transactions, openingBalance])
 
   const formatCurrency = (amount) =>
-    `₹${amount.toLocaleString('en-IN')}`
+    `${amount < 0 ? '-' : ''}₹${Math.abs(amount).toLocaleString('en-IN')}`
 
   const highestCategory = analytics.categories[0]
 
@@ -180,6 +185,11 @@ function Insights() {
 
       <section className="transaction-summary">
         <div className="transaction-stat">
+          <span>Recorded balance</span>
+          <strong>{formatCurrency(analytics.recordedBalance)}</strong>
+        </div>
+
+        <div className="transaction-stat">
           <span>Total income</span>
           <strong className="income">
             {formatCurrency(analytics.income)}
@@ -247,7 +257,12 @@ function Insights() {
 
         <div className="financial-insight-list">
           <div className="financial-insight">
-            <span>Net savings</span>
+            <span>Opening balance</span>
+            <strong>{formatCurrency(openingBalance)}</strong>
+          </div>
+
+          <div className="financial-insight">
+            <span>Net savings from transactions</span>
             <strong className={analytics.savings >= 0 ? 'income' : 'expense'}>
               {formatCurrency(analytics.savings)}
             </strong>

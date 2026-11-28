@@ -5,6 +5,7 @@ import { initialTransactions } from '../data/demoData'
 const TransactionContext = createContext(null)
 
 export function TransactionProvider({ children }) {
+  // Shared transaction state
   const [transactions, setTransactions] = useState(() => {
     try {
       const saved = localStorage.getItem('paisapath_transactions')
@@ -14,6 +15,17 @@ export function TransactionProvider({ children }) {
     }
   })
 
+  // Shared opening balance
+  const [openingBalance, setOpeningBalance] = useState(() => {
+    try {
+      const saved = localStorage.getItem('paisapath_opening_balance')
+      return saved !== null ? Number(saved) : 0
+    } catch {
+      return 0
+    }
+  })
+
+  // Persist transactions
   useEffect(() => {
     localStorage.setItem(
       'paisapath_transactions',
@@ -21,6 +33,15 @@ export function TransactionProvider({ children }) {
     )
   }, [transactions])
 
+  // Persist opening balance
+  useEffect(() => {
+    localStorage.setItem(
+      'paisapath_opening_balance',
+      String(openingBalance)
+    )
+  }, [openingBalance])
+
+  // Add a new transaction
   const addTransaction = (transaction) => {
     const newTransaction = {
       ...transaction,
@@ -35,7 +56,12 @@ export function TransactionProvider({ children }) {
 
   return (
     <TransactionContext.Provider
-      value={{ transactions, addTransaction }}
+      value={{
+        transactions,
+        addTransaction,
+        openingBalance,
+        setOpeningBalance,
+      }}
     >
       {children}
     </TransactionContext.Provider>

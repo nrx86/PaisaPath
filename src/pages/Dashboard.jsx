@@ -2,7 +2,7 @@
 import { useTransactions } from '../context/TransactionContext'
 
 function Dashboard() {
-  const { transactions } = useTransactions()
+  const { transactions, openingBalance} = useTransactions()
 
   const totalIncome = transactions
     .filter((item) => item.type === 'income')
@@ -12,7 +12,7 @@ function Dashboard() {
     .filter((item) => item.type === 'expense')
     .reduce((total, item) => total + item.amount, 0)
 
-  const balance = totalIncome - totalExpenses
+  const balance = openingBalance + totalIncome - totalExpenses
 
   // Calculate spending by category
   const categoryTotals = transactions
