@@ -1,19 +1,9 @@
 
-import { useEffect, useState } from 'react'
-import { initialTransactions } from '../data/demoData'
+import { useState } from 'react'
+import { useTransactions } from '../context/TransactionContext'
 
 function Transactions() {
-  // Load previously saved transactions
-  const [transactions, setTransactions] = useState(() => {
-    try {
-      const savedTransactions = localStorage.getItem('paisapath_transactions')
-      return savedTransactions
-        ? JSON.parse(savedTransactions)
-        : initialTransactions
-    } catch {
-      return initialTransactions
-    }
-  })
+  const { transactions, addTransaction } = useTransactions()
 
   const [showForm, setShowForm] = useState(false)
   const [filter, setFilter] = useState('all')
@@ -26,17 +16,10 @@ function Transactions() {
     date: new Date().toISOString().slice(0, 10),
   })
 
-  // Save transactions whenever the list changes
-  useEffect(() => {
-    localStorage.setItem(
-      'paisapath_transactions',
-      JSON.stringify(transactions)
-    )
-  }, [transactions])
-
   // Handle form input changes
   const handleChange = (event) => {
     const { name, value } = event.target
+
     setFormData((previous) => ({
       ...previous,
       [name]: value,
@@ -47,16 +30,10 @@ function Transactions() {
   const handleSubmit = (event) => {
     event.preventDefault()
 
-    const newTransaction = {
+    addTransaction({
       ...formData,
-      id: Date.now(),
       amount: Number(formData.amount),
-    }
-
-    setTransactions((previous) => [
-      newTransaction,
-      ...previous,
-    ])
+    })
 
     setFormData({
       title: '',

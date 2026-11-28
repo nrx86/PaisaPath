@@ -1,4 +1,4 @@
-
+import { TransactionProvider } from './context/TransactionContext'
 import { useState } from 'react'
 import './App.css'
 import Transactions from './pages/Transactions'
@@ -9,6 +9,7 @@ function App() {
   const [activeNav, setActiveNav] = useState('Dashboard')
 
   return (
+    <TransactionProvider>
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
@@ -75,6 +76,7 @@ function App() {
         )}
       </main>
     </div>
+    </TransactionProvider>
   )
 }
 
