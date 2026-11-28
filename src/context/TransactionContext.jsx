@@ -54,11 +54,31 @@ export function TransactionProvider({ children }) {
     ])
   }
 
+  // Update an existing transaction
+  const updateTransaction = (id, updatedData) => {
+    setTransactions((previous) =>
+      previous.map((item) =>
+        item.id === id
+          ? { ...item, ...updatedData }
+          : item
+      )
+    )
+  }
+
+  // Delete a transaction
+  const deleteTransaction = (id) => {
+    setTransactions((previous) =>
+      previous.filter((item) => item.id !== id)
+    )
+  }
+
   return (
     <TransactionContext.Provider
       value={{
         transactions,
         addTransaction,
+        updateTransaction,
+        deleteTransaction,
         openingBalance,
         setOpeningBalance,
       }}

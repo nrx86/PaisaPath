@@ -964,3 +964,33 @@
 .cancel-contribution-button:hover {
   background: #edf3ef;
 }
+
+.transaction-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.transaction-action-button {
+  background: transparent;
+  border: 1px solid #dce5df;
+  color: #52796f;
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.transaction-action-button:hover {
+  background: #edf3ef;
+}
+
+.transaction-action-button.delete-action {
+  color: #b45f5f;
+  border-color: #ead6d6;
+}
+
+.transaction-action-button.delete-action:hover {
+  background: #fbefef;
+}

@@ -2,19 +2,31 @@
 import { useState } from 'react'
 import { useTransactions } from '../context/TransactionContext'
 
+const initialFormData = () => ({
+  title: '',
+  amount: '',
+  category: 'Food',
+  type: 'expense',
+  date: new Date().toISOString().slice(0, 10),
+})
+
 function Transactions() {
-  const { transactions, addTransaction } = useTransactions()
+  const {
+    transactions,
+    addTransaction,
+    updateTransaction,
+    deleteTransaction,
+  } = useTransactions()
 
   const [showForm, setShowForm] = useState(false)
+  const [editingId, setEditingId] = useState(null)
   const [filter, setFilter] = useState('all')
+  const [formError, setFormError] = useState('')
 
-  const [formData, setFormData] = useState({
-    title: '',
-    amount: '',
-    category: 'Food',
-    type: 'expense',
-    date: new Date().toISOString().slice(0, 10),
-  })
+  const [formData, setFormData] = useState(initialFormData)
+
+  const formatCurrency = (amount) =>
+    `₹${Math.abs(amount).toLocaleString('en-IN')}`
 
   // Handle form input changes
   const handleChange = (event) => {
@@ -24,26 +36,85 @@ function Transactions() {
       ...previous,
       [name]: value,
     }))
+
+    setFormError('')
   }
 
-  // Add a new transaction
+  // Open the form for a new transaction
+  const handleAddClick = () => {
+    setEditingId(null)
+    setFormData(initialFormData())
+    setFormError('')
+    setShowForm((previous) => !previous)
+  }
+
+  // Open the form with existing transaction data
+  const handleEdit = (transaction) => {
+    setEditingId(transaction.id)
+
+    setFormData({
+      title: transaction.title,
+      amount: String(transaction.amount),
+      category: transaction.category,
+      type: transaction.type,
+      date: transaction.date,
+    })
+
+    setFormError('')
+    setShowForm(true)
+  }
+
+  // Save new or edited transaction
   const handleSubmit = (event) => {
     event.preventDefault()
 
-    addTransaction({
+    const title = formData.title.trim()
+    const amount = Number(formData.amount)
+
+    if (!title || !Number.isFinite(amount) || amount <= 0) {
+      setFormError('Enter a valid description and positive amount.')
+      return
+    }
+
+    const transactionData = {
       ...formData,
-      amount: Number(formData.amount),
-    })
+      title,
+      amount,
+    }
 
-    setFormData({
-      title: '',
-      amount: '',
-      category: 'Food',
-      type: 'expense',
-      date: new Date().toISOString().slice(0, 10),
-    })
+    if (editingId !== null) {
+      updateTransaction(editingId, transactionData)
+    } else {
+      addTransaction(transactionData)
+    }
 
+    setFormData(initialFormData())
+    setEditingId(null)
     setShowForm(false)
+    setFormError('')
+  }
+
+  // Cancel adding or editing
+  const handleCancel = () => {
+    setShowForm(false)
+    setEditingId(null)
+    setFormData(initialFormData())
+    setFormError('')
+  }
+
+  // Delete a transaction after confirmation
+  const handleDelete = (id) => {
+    const confirmed = window.confirm(
+      'Are you sure you want to delete this transaction?'
+    )
+
+    if (confirmed) {
+      deleteTransaction(id)
+
+      if (editingId === id) {
+        handleCancel()
+      }
+    }
   }
 
   // Filter transactions
@@ -72,8 +143,9 @@ function Transactions() {
         </div>
 
         <button
+          type="button"
           className="add-transaction-button"
-          onClick={() => setShowForm(!showForm)}
+          onClick={handleAddClick}
         >
           {showForm ? 'Cancel' : '+ Add Transaction'}
         </button>
@@ -83,28 +155,31 @@ function Transactions() {
         <div className="transaction-stat">
           <span>Total income</span>
           <strong className="income">
-            ₹{totalIncome.toLocaleString('en-IN')}
+            {formatCurrency(totalIncome)}
           </strong>
         </div>
 
         <div className="transaction-stat">
           <span>Total expenses</span>
           <strong className="expense">
-            ₹{totalExpenses.toLocaleString('en-IN')}
+            {formatCurrency(totalExpenses)}
           </strong>
         </div>
 
         <div className="transaction-stat">
           <span>Net balance</span>
-          <strong>
-            ₹{netBalance.toLocaleString('en-IN')}
+          <strong className={netBalance < 0 ? 'expense' : ''}>
+            {netBalance < 0 ? '-' : ''}
+            {formatCurrency(netBalance)}
           </strong>
         </div>
       </div>
 
       {showForm && (
         <form className="transaction-form" onSubmit={handleSubmit}>
-          <h3>Add a transaction</h3>
+          <h3>
+            {editingId !== null ? 'Edit transaction' : 'Add a transaction'}
+          </h3>
 
           <label>
             Description
@@ -171,8 +246,20 @@ function Transactions() {
             />
           </label>
 
+          {formError && (
+            <p role="alert">{formError}</p>
+          )}
+
           <button type="submit" className="add-transaction-button">
-            Save Transaction
+            {editingId !== null ? 'Update Transaction' : 'Save Transaction'}
+          </button>
+
+          <button
+            type="button"
+            className="cancel-contribution-button"
+            onClick={handleCancel}
+          >
+            Cancel
           </button>
         </form>
       )}
@@ -209,14 +296,32 @@ function Transactions() {
                   </span>
                 </div>
 
-                <strong
-                  className={
-                    transaction.type === 'income' ? 'income' : 'expense'
-                  }
-                >
-                  {transaction.type === 'income' ? '+' : '-'}₹
-                  {transaction.amount.toLocaleString('en-IN')}
-                </strong>
+                <div className="transaction-actions">
+                  <strong
+                    className={
+                      transaction.type === 'income' ? 'income' : 'expense'
+                    }
+                  >
+                    {transaction.type === 'income' ? '+' : '-'}
+                    {formatCurrency(transaction.amount)}
+                  </strong>
+
+                  <button
+                    type="button"
+                    className="transaction-action-button"
+                    onClick={() => handleEdit(transaction)}
+                  >
+                    Edit
+                  </button>
+
+                  <button
+                    type="button"
+                    className="transaction-action-button delete-action"
+                    onClick={() => handleDelete(transaction.id)}
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
             ))}
           </div>
