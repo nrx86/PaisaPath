@@ -1,6 +1,7 @@
 
 import { useMemo } from 'react'
 import { useTransactions } from '../context/TransactionContext'
+
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -32,39 +33,47 @@ function Insights() {
   const { transactions, openingBalance } = useTransactions()
 
   const analytics = useMemo(() => {
+    const expensesList = transactions.filter(
+      (item) => item.type === 'expense'
+    )
+
     const income = transactions
       .filter((item) => item.type === 'income')
       .reduce((total, item) => total + item.amount, 0)
 
-    const expenses = transactions
-      .filter((item) => item.type === 'expense')
+    const expenses = expensesList
       .reduce((total, item) => total + item.amount, 0)
 
-    // Net savings excludes the opening balance
+    // Net savings excludes opening balance
     const savings = income - expenses
 
-    // Overall recorded balance includes the opening balance
     const recordedBalance = openingBalance + savings
 
     const savingsRate = income > 0
       ? (savings / income) * 100
       : 0
 
-    const categoryTotals = transactions
-      .filter((item) => item.type === 'expense')
-      .reduce((totals, item) => {
-        totals[item.category] =
-          (totals[item.category] || 0) + item.amount
+    // Category-wise spending
+    const categoryTotals = expensesList.reduce((totals, item) => {
+      totals[item.category] =
+        (totals[item.category] || 0) + item.amount
 
-        return totals
-      }, {})
+      return totals
+    }, {})
 
     const categories = Object.entries(categoryTotals)
       .sort((a, b) => b[1] - a[1])
 
-    const monthlyTotals = transactions.reduce((totals, item) => {
-      if (item.type !== 'expense') return totals
+    const highestCategory = categories[0]
 
+    const totalCategorySpending = expenses
+
+    const highestCategoryShare = totalCategorySpending > 0 && highestCategory
+      ? (highestCategory[1] / totalCategorySpending) * 100
+      : 0
+
+    // Monthly expense totals
+    const monthlyTotals = expensesList.reduce((totals, item) => {
       const month = item.date.slice(0, 7)
 
       totals[month] = (totals[month] || 0) + item.amount
@@ -73,6 +82,110 @@ function Insights() {
     }, {})
 
     const months = Object.keys(monthlyTotals).sort()
+
+    // Compare latest recorded month with previous recorded month
+    const latestMonth = months.length >= 2
+      ? months[months.length - 1]
+      : null
+
+    const previousMonth = months.length >= 2
+      ? months[months.length - 2]
+      : null
+
+    const latestMonthSpending = latestMonth
+      ? monthlyTotals[latestMonth]
+      : null
+
+    const previousMonthSpending = previousMonth
+      ? monthlyTotals[previousMonth]
+      : null
+
+    const monthlyDifference = latestMonth
+      ? latestMonthSpending - previousMonthSpending
+      : null
+
+    const monthlyChangePercentage =
+      previousMonthSpending > 0
+        ? (monthlyDifference / previousMonthSpending) * 100
+        : null
+
+    // Detect unusually large expenses using category median
+const unusualTransactions = expensesList.filter((transaction) => {
+  const categoryTransactions = expensesList
+    .filter((item) => item.category === transaction.category)
+    .map((item) => item.amount)
+    .sort((a, b) => a - b)
+
+  // Require at least 4 transactions in the category
+  if (categoryTransactions.length < 4) {
+    return false
+  }
+
+  const middle = Math.floor(categoryTransactions.length / 2)
+
+  const median = categoryTransactions.length % 2 === 0
+    ? (
+        categoryTransactions[middle - 1] +
+        categoryTransactions[middle]
+      ) / 2
+    : categoryTransactions[middle]
+
+  return median > 0 && transaction.amount >= median * 2
+})
+
+    // Prepare actionable observations
+    const insights = []
+
+    if (highestCategory) {
+      insights.push({
+        title: 'Highest spending category',
+        description: `${highestCategory[0]} accounts for ${highestCategoryShare.toFixed(1)}% of your recorded expenses.`,
+      })
+    }
+
+    if (latestMonth && previousMonth) {
+      const direction = monthlyDifference > 0
+        ? 'increased'
+        : monthlyDifference < 0
+          ? 'decreased'
+          : 'remained unchanged'
+
+      insights.push({
+        title: 'Month-on-month spending',
+        description: monthlyDifference === 0
+          ? `Spending remained unchanged at ₹${latestMonthSpending.toLocaleString('en-IN')} compared with the previous recorded month.`
+          : `Spending ${direction} by ₹${Math.abs(monthlyDifference).toLocaleString('en-IN')} (${Math.abs(monthlyChangePercentage).toFixed(1)}%) compared with the previous recorded month.`,
+      })
+    } else {
+      insights.push({
+        title: 'Monthly comparison unavailable',
+        description: 'Record expenses across at least two different months to unlock month-on-month comparisons.',
+      })
+    }
+
+    if (unusualTransactions.length > 0) {
+      insights.push({
+        title: 'Unusually large transactions',
+        description: `${unusualTransactions.length} transaction(s) are at least twice the median of all recorded expenses in their category. At least four transactions are required for assessment. Review flagged transactions to check whether they were expected.`,
+      })
+    } else {
+      insights.push({
+        title: 'No unusual transactions detected',
+        description: 'No transactions currently meet the unusual-spending detection rule. Categories with fewer than four total transactions are not assessed.',
+      })
+    }
+
+    if (savings < 0) {
+      insights.push({
+        title: 'Expenses exceed income',
+        description: `Your recorded expenses exceed your recorded income by ₹${Math.abs(savings).toLocaleString('en-IN')}.`,
+      })
+    } else if (income > 0) {
+      insights.push({
+        title: 'Positive net savings',
+        description: `You have retained ${savingsRate.toFixed(1)}% of your recorded income after expenses.`,
+      })
+    }
 
     return {
       income,
@@ -83,13 +196,21 @@ function Insights() {
       categories,
       monthlyTotals,
       months,
+      highestCategory,
+      highestCategoryShare,
+      latestMonth,
+      previousMonth,
+      latestMonthSpending,
+      previousMonthSpending,
+      monthlyDifference,
+      monthlyChangePercentage,
+      unusualTransactions,
+      insights,
     }
   }, [transactions, openingBalance])
 
   const formatCurrency = (amount) =>
     `${amount < 0 ? '-' : ''}₹${Math.abs(amount).toLocaleString('en-IN')}`
-
-  const highestCategory = analytics.categories[0]
 
   const comparisonData = {
     labels: ['Income', 'Expenses', 'Net savings'],
@@ -183,6 +304,7 @@ function Insights() {
         </div>
       </div>
 
+      {/* Financial summary */}
       <section className="transaction-summary">
         <div className="transaction-stat">
           <span>Recorded balance</span>
@@ -205,12 +327,11 @@ function Insights() {
 
         <div className="transaction-stat">
           <span>Savings rate</span>
-          <strong>
-            {analytics.savingsRate.toFixed(1)}%
-          </strong>
+          <strong>{analytics.savingsRate.toFixed(1)}%</strong>
         </div>
       </section>
 
+      {/* Income versus expenses */}
       <section className="transactions-table-panel">
         <h3>Income vs expenses</h3>
 
@@ -219,6 +340,7 @@ function Insights() {
         </div>
       </section>
 
+      {/* Existing charts */}
       <div className="insights-chart-grid">
         <section className="transactions-table-panel">
           <h3>Spending by category</h3>
@@ -229,10 +351,7 @@ function Insights() {
             </p>
           ) : (
             <div className="insight-chart doughnut-chart">
-              <Doughnut
-                data={categoryData}
-                options={chartOptions}
-              />
+              <Doughnut data={categoryData} options={chartOptions} />
             </div>
           )}
         </section>
@@ -252,6 +371,89 @@ function Insights() {
         </section>
       </div>
 
+      {/* Month-on-month comparison */}
+      <section className="transactions-table-panel">
+        <h3>Month-on-month comparison</h3>
+
+        {analytics.latestMonth ? (
+          <div className="financial-insight-list">
+            <div className="financial-insight">
+              <span>Latest recorded month</span>
+              <strong>{analytics.latestMonth}</strong>
+            </div>
+
+            <div className="financial-insight">
+              <span>Latest month expenses</span>
+              <strong>{formatCurrency(analytics.latestMonthSpending)}</strong>
+            </div>
+
+            <div className="financial-insight">
+              <span>Previous recorded month</span>
+              <strong>{analytics.previousMonth}</strong>
+            </div>
+
+            <div className="financial-insight">
+              <span>Previous month expenses</span>
+              <strong>{formatCurrency(analytics.previousMonthSpending)}</strong>
+            </div>
+
+            {analytics.monthlyDifference !== null && (
+              <div className="financial-insight">
+                <span>Spending change</span>
+                <strong className={
+                  analytics.monthlyDifference > 0
+                    ? 'expense'
+                    : 'income'
+                }>
+                  {analytics.monthlyDifference > 0 ? '+' : ''}
+                  {formatCurrency(analytics.monthlyDifference)}
+                  {analytics.monthlyChangePercentage !== null
+                    ? ` (${analytics.monthlyChangePercentage.toFixed(1)}%)`
+                    : ''}
+                </strong>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="empty-transactions">
+            Record expenses across at least two different months to compare spending.
+          </p>
+        )}
+      </section>
+
+      {/* Unusual spending */}
+      <section className="transactions-table-panel">
+        <h3>Unusual spending detection</h3>
+
+        {analytics.unusualTransactions.length === 0 ? (
+          <p className="empty-transactions">
+            No unusual transactions detected with the current data.
+          </p>
+        ) : (
+          <div className="financial-insight-list">
+            {analytics.unusualTransactions.map((item) => (
+              <div className="financial-insight" key={item.id}>
+                <div>
+                  <strong>{item.title}</strong>
+                  <p>{item.category} · {item.date}</p>
+                </div>
+
+                <strong className="expense">
+                  {formatCurrency(item.amount)}
+                </strong>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <p className="empty-transactions">
+  Detection compares each expense against the median of all recorded
+  transactions in its category. At least four transactions are required.
+  A flag is a prompt to review, not proof of an error.
+        </p>
+      </section>
+
+      {/* Actionable observations */}
       <section className="transactions-table-panel">
         <h3>Your financial insights</h3>
 
@@ -271,8 +473,8 @@ function Insights() {
           <div className="financial-insight">
             <span>Highest spending category</span>
             <strong>
-              {highestCategory
-                ? `${highestCategory[0]} · ${formatCurrency(highestCategory[1])}`
+              {analytics.highestCategory
+                ? `${analytics.highestCategory[0]} · ${formatCurrency(analytics.highestCategory[1])}`
                 : 'No expense data'}
             </strong>
           </div>
@@ -281,6 +483,17 @@ function Insights() {
             <span>Number of transactions</span>
             <strong>{transactions.length}</strong>
           </div>
+        </div>
+
+        <div className="financial-insight-list">
+          {analytics.insights.map((insight, index) => (
+            <div className="financial-insight" key={index}>
+              <div>
+                <strong>{insight.title}</strong>
+                <p>{insight.description}</p>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
     </div>
