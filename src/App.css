@@ -715,3 +715,116 @@
     grid-column: auto;
   }
 }
+
+/* ===== DASHBOARD LAYOUT FIXES ===== */
+
+/* Consistent sizing */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Prevent horizontal overflow */
+.main-content {
+  width: calc(100% - 245px);
+  max-width: none;
+  min-width: 0;
+}
+
+.dashboard-page {
+  width: 100%;
+  min-width: 0;
+}
+
+.transaction-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+}
+
+.transaction-stat {
+  min-width: 0;
+}
+
+/* ===== CATEGORY BREAKDOWN ===== */
+
+.category-list {
+  display: grid;
+  gap: 20px;
+  margin-top: 22px;
+}
+
+.category-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 9px;
+  font-size: 12px;
+}
+
+.category-info strong {
+  color: #526158;
+  font-weight: 600;
+}
+
+.category-info span {
+  color: #26332f;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.category-track {
+  width: 100%;
+  height: 9px;
+  background: #edf1ed;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.category-fill {
+  height: 100%;
+  background: #52796f;
+  border-radius: 20px;
+  transition: width 0.3s ease;
+}
+
+.category-insight {
+  margin-top: 24px;
+  padding-top: 15px;
+  border-top: 1px solid #edf1ed;
+  color: #718078;
+  font-size: 12px;
+}
+
+/* ===== RESPONSIVE LAYOUT ===== */
+
+@media (max-width: 1000px) {
+  .main-content {
+    width: calc(100% - 205px);
+  }
+}
+
+@media (max-width: 650px) {
+  .main-content {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .transaction-summary {
+    grid-template-columns: 1fr;
+  }
+}
+
+.category-list .category-row {
+  display: block;
+}
+
+.category-info {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.category-track {
+  width: 100%;
+}

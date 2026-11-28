@@ -2,6 +2,7 @@ import { TransactionProvider } from './context/TransactionContext'
 import { useState } from 'react'
 import './App.css'
 import Transactions from './pages/Transactions'
+import Dashboard from './pages/Dashboard' 
 
 const navItems = ['Dashboard', 'Transactions', 'Budgets', 'Savings Goals', 'Insights']
 
@@ -59,21 +60,20 @@ function App() {
           </div>
         </header>
 
-        {activeNav === 'Transactions' ? (
-          <Transactions />
-        ) : (
-          <section className="welcome-section">
-            <div>
-              <h2>Your money, your direction.</h2>
-              <p>
-                {activeNav === 'Dashboard'
-                  ? 'A clearer picture of your finances starts here.'
-                  : `${activeNav} is coming soon.`}
-              </p>
-            </div>
-            <span className="date-label">November 2026</span>
-          </section>
-        )}
+        {activeNav === 'Dashboard' ? (
+  <Dashboard />
+) : activeNav === 'Transactions' ? (
+  <Transactions />
+) : (
+  <section className="welcome-section">
+    <div>
+      <h2>Your money, your direction.</h2>
+      <p>{activeNav} is coming soon.</p>
+    </div>
+    <span className="date-label">November 2026</span>
+  </section>
+)}
+
       </main>
     </div>
     </TransactionProvider>
