@@ -535,3 +535,183 @@
     flex-direction: column;
   }
 }
+
+.transactions-page {
+  margin-top: 30px;
+}
+
+.transactions-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.transactions-heading h2 {
+  font-size: 19px;
+  margin: 0 0 7px;
+}
+
+.transactions-heading p {
+  font-size: 11px;
+  color: #89958e;
+  margin: 0;
+}
+
+.add-transaction-button {
+  background: #52796f;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add-transaction-button:hover {
+  background: #3f6558;
+}
+
+.transaction-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.transaction-stat {
+  background: white;
+  border: 1px solid #e9eeea;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.transaction-stat span,
+.transaction-stat strong {
+  display: block;
+}
+
+.transaction-stat span {
+  font-size: 11px;
+  color: #89958e;
+  margin-bottom: 12px;
+}
+
+.transaction-stat strong {
+  font-size: 21px;
+}
+
+.transaction-form,
+.transactions-table-panel {
+  background: white;
+  border: 1px solid #e9eeea;
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 20px;
+}
+
+.transaction-form h3,
+.transactions-table-panel h3 {
+  font-size: 14px;
+  margin: 0;
+}
+
+.transaction-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.transaction-form h3,
+.transaction-form button {
+  grid-column: 1 / -1;
+}
+
+.transaction-form label {
+  display: grid;
+  gap: 7px;
+  font-size: 11px;
+  color: #718078;
+}
+
+.transaction-form input,
+.transaction-form select,
+.transaction-list-heading select {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #e2e9e3;
+  border-radius: 7px;
+  background: white;
+  color: #26332f;
+  font: inherit;
+  font-size: 12px;
+}
+
+.transaction-list-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.transaction-list-heading select {
+  width: auto;
+}
+
+.transaction-table-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 15px 0;
+  border-top: 1px solid #f0f2f0;
+}
+
+.transaction-table-row div strong,
+.transaction-table-row div span {
+  display: block;
+}
+
+.transaction-table-row div strong {
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.transaction-table-row div span {
+  font-size: 10px;
+  color: #89958e;
+}
+
+.transaction-table-row>strong {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.empty-transactions {
+  color: #89958e;
+  font-size: 12px;
+  padding: 20px 0;
+}
+
+@media (max-width: 650px) {
+  .transaction-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .transactions-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .transaction-form {
+    grid-template-columns: 1fr;
+  }
+
+  .transaction-form h3,
+  .transaction-form button {
+    grid-column: auto;
+  }
+}
