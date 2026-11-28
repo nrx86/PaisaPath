@@ -4,6 +4,7 @@ import './App.css'
 import Transactions from './pages/Transactions'
 import Dashboard from './pages/Dashboard' 
 import Budgets from './pages/Budgets'
+import SavingsGoals from './pages/SavingsGoals'
 
 const navItems = ['Dashboard', 'Transactions', 'Budgets', 'Savings Goals', 'Insights']
 
@@ -67,6 +68,8 @@ function App() {
   <Transactions />
 ) : activeNav === 'Budgets' ? (
   <Budgets />
+) : activeNav === 'Savings Goals' ? (
+  <SavingsGoals />
 ) : (
   <section className="welcome-section">
     <div>
