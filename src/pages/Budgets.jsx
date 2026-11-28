@@ -43,7 +43,6 @@ function Budgets() {
 
   const monthlyBudgets = budgets[currentMonth] || {}
 
-  // Calculate monthly spending by category
   const categorySpending = transactions
     .filter(
       (item) =>
@@ -57,7 +56,6 @@ function Budgets() {
       return totals
     }, {})
 
-  // Overall budget calculations
   const totalBudget = Object.values(monthlyBudgets)
     .reduce((total, amount) => total + amount, 0)
 
@@ -80,7 +78,6 @@ function Budgets() {
   const formatCurrency = (amount) =>
     `${amount < 0 ? '-' : ''}₹${Math.abs(amount).toLocaleString('en-IN')}`
 
-  // Determine budget health
   const getBudgetStatus = (spent, limit) => {
     const percentage = (spent / limit) * 100
 
@@ -115,7 +112,6 @@ function Budgets() {
     }
   }
 
-  // Count categories by budget status
   const budgetEntries = Object.entries(monthlyBudgets)
 
   const warningCount = budgetEntries.filter(([category, limit]) => {
@@ -129,6 +125,13 @@ function Budgets() {
     const spent = categorySpending[category] || 0
     return spent > limit
   }).length
+
+  const healthyCount =
+    budgetEntries.length - warningCount - exceededCount
+
+  const overallPercentage = totalBudget > 0
+    ? (totalSpent / totalBudget) * 100
+    : 0
 
   const handleChange = (event) => {
     const { name, value } = event.target
@@ -169,129 +172,202 @@ function Budgets() {
   }
 
   return (
-    <div className="budgets-page">
-      <div className="transactions-heading">
+    <div className="budgets-page redesigned-budgets">
+
+      {/* Introduction */}
+      <section className="budgets-intro">
         <div>
-          <h2>Manage your budgets</h2>
-          <p>Set limits and keep your spending on track.</p>
+          <span className="section-kicker">PLAN YOUR SPENDING</span>
+          <h2>Give every rupee a direction.</h2>
+          <p>
+            Set monthly limits, track your progress and stay in control.
+          </p>
         </div>
 
         <button
           type="button"
-          className="add-transaction-button"
+          className="budget-add-button"
           onClick={() => {
             setShowForm((previous) => !previous)
             setFormError('')
           }}
         >
-          {showForm ? 'Cancel' : '+ Set Budget'}
+          <span>{showForm ? '×' : '+'}</span>
+          {showForm ? 'Close form' : 'Set a budget'}
         </button>
-      </div>
+      </section>
 
-      {/* Budget summary */}
-      <section className="transaction-summary">
-        <div className="transaction-stat">
-          <span>Total budget</span>
-          <strong>{formatCurrency(totalBudget)}</strong>
+      {/* Overall budget hero */}
+      <section className="budget-hero">
+        <div className="budget-hero-top">
+          <span>MONTHLY BUDGET OVERVIEW</span>
+          <span>{currentMonth}</span>
         </div>
 
-        <div className="transaction-stat">
-          <span>Total spent</span>
-          <strong className="expense">
-            {formatCurrency(totalSpent)}
-          </strong>
+        <div className="budget-hero-figures">
+          <div>
+            <p>TOTAL ALLOCATION</p>
+            <h2>{formatCurrency(totalBudget)}</h2>
+          </div>
+
+          <div className="budget-hero-spent">
+            <p>SPENT SO FAR</p>
+            <strong>{formatCurrency(totalSpent)}</strong>
+          </div>
         </div>
 
-        <div className="transaction-stat">
-          <span>Remaining</span>
-          <strong className={remaining < 0 ? 'expense' : 'income'}>
-            {formatCurrency(remaining)}
+        <div className="budget-overall-track">
+          <div
+            className="budget-overall-fill"
+            style={{
+              width: `${Math.min(overallPercentage, 100)}%`,
+            }}
+          />
+        </div>
+
+        <div className="budget-hero-footer">
+          <span>{overallPercentage.toFixed(0)}% of allocation used</span>
+          <strong className={remaining < 0 ? 'budget-negative' : ''}>
+            {formatCurrency(remaining)} {remaining >= 0 ? 'remaining' : 'over budget'}
           </strong>
         </div>
       </section>
 
-      {/* Budget health overview */}
-      {budgetEntries.length > 0 && (
-        <section className="transactions-table-panel">
-          <h3>Budget health overview</h3>
+      {/* Summary cards */}
+      <section className="budget-summary-grid">
 
-          <div className="financial-insight-list">
-            <div className="financial-insight">
-              <span>Healthy budgets</span>
-              <strong className="income">
-                {budgetEntries.length - warningCount - exceededCount}
-              </strong>
-            </div>
+        <div className="budget-summary-card">
+          <span className="budget-summary-symbol">✓</span>
+          <p>HEALTHY</p>
+          <strong>{healthyCount}</strong>
+          <span className="budget-summary-caption">
+            Within safe limits
+          </span>
+        </div>
 
-            <div className="financial-insight">
-              <span>Warning budgets</span>
-              <strong className={warningCount > 0 ? 'budget-warning-text' : ''}>
-                {warningCount}
-              </strong>
-            </div>
+        <div className="budget-summary-card warning-summary">
+          <span className="budget-summary-symbol">!</span>
+          <p>NEEDS ATTENTION</p>
+          <strong>{warningCount}</strong>
+          <span className="budget-summary-caption">
+            At least 80% used
+          </span>
+        </div>
 
-            <div className="financial-insight">
-              <span>Exceeded budgets</span>
-              <strong className={exceededCount > 0 ? 'expense' : ''}>
-                {exceededCount}
-              </strong>
-            </div>
-          </div>
-        </section>
-      )}
+        <div className="budget-summary-card exceeded-summary">
+          <span className="budget-summary-symbol">↗</span>
+          <p>EXCEEDED</p>
+          <strong>{exceededCount}</strong>
+          <span className="budget-summary-caption">
+            Above budget limits
+          </span>
+        </div>
 
-      {/* Create or update budget */}
+      </section>
+
+      {/* Budget form */}
       {showForm && (
-        <form className="transaction-form" onSubmit={handleSubmit}>
-          <h3>Set a monthly budget</h3>
+        <form className="budget-editor" onSubmit={handleSubmit}>
 
-          <label>
-            Category
-            <select
-              name="category"
-              value={formData.category}
-              onChange={handleChange}
+          <div className="budget-editor-heading">
+            <div>
+              <span className="section-kicker">MONTHLY PLANNING</span>
+              <h3>Set your category limit</h3>
+            </div>
+
+            <button
+              type="button"
+              className="budget-close-button"
+              onClick={() => {
+                setShowForm(false)
+                setFormError('')
+              }}
+              aria-label="Close budget form"
             >
-              {budgetCategories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
-          </label>
+              ×
+            </button>
+          </div>
 
-          <label>
-            Budget amount (₹)
-            <input
-              name="amount"
-              type="number"
-              min="0.01"
-              step="0.01"
-              value={formData.amount}
-              onChange={handleChange}
-              placeholder="Enter monthly limit"
-              required
-            />
-          </label>
+          <div className="budget-editor-fields">
+            <label>
+              Category
+              <select
+                name="category"
+                value={formData.category}
+                onChange={handleChange}
+              >
+                {budgetCategories.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          {formError && <p role="alert">{formError}</p>}
+            <label>
+              Monthly budget (₹)
+              <input
+                name="amount"
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={formData.amount}
+                onChange={handleChange}
+                placeholder="Enter your spending limit"
+                required
+              />
+            </label>
+          </div>
 
-          <button type="submit" className="add-transaction-button">
-            Save Budget
-          </button>
+          {formError && (
+            <p className="budget-form-error" role="alert">
+              {formError}
+            </p>
+          )}
+
+          <div className="budget-editor-actions">
+            <button
+              type="button"
+              className="budget-cancel-button"
+              onClick={() => {
+                setShowForm(false)
+                setFormError('')
+              }}
+            >
+              Cancel
+            </button>
+
+            <button type="submit" className="budget-save-button">
+              Save budget
+            </button>
+          </div>
+
         </form>
       )}
 
-      {/* Category-wise budget tracking */}
-      <section className="transactions-table-panel">
-        <h3>Monthly category budgets</h3>
+      {/* Category budget tracking */}
+      <section className="budget-tracking-card">
+
+        <div className="budget-tracking-heading">
+          <div>
+            <span className="section-kicker">CATEGORY PERFORMANCE</span>
+            <h3>Your monthly budgets</h3>
+            <p>See how each category is progressing.</p>
+          </div>
+
+          <span className="budget-category-count">
+            {budgetEntries.length} categories
+          </span>
+        </div>
 
         {budgetEntries.length === 0 ? (
-          <p className="empty-transactions">
-            No budgets set for this month. Create your first budget!
-          </p>
+          <div className="budget-empty">
+            <span>₹</span>
+            <strong>No budgets set yet</strong>
+            <p>Create your first monthly category budget to get started.</p>
+          </div>
         ) : (
-          <div className="budget-list">
+          <div className="budget-tracking-list">
             {budgetEntries.map(([category, limit]) => {
               const spent = categorySpending[category] || 0
               const percentage = (spent / limit) * 100
@@ -299,50 +375,54 @@ function Budgets() {
               const status = getBudgetStatus(spent, limit)
 
               return (
-                <div className="budget-item" key={category}>
-                  <div className="budget-item-heading">
-                    <strong>{category}</strong>
+                <div className="budget-tracking-item" key={category}>
 
-                    <span>
-                      {formatCurrency(spent)} / {formatCurrency(limit)}
+                  <div className="budget-tracking-top">
+                    <div>
+                      <strong>{category}</strong>
+                      <span>
+                        {formatCurrency(spent)} of {formatCurrency(limit)}
+                      </span>
+                    </div>
+
+                    <span className={`budget-status-pill ${status.className}`}>
+                      {status.label}
                     </span>
                   </div>
 
-                  <div className="category-track">
+                  <div className="budget-progress-track">
                     <div
-                      className={`category-fill ${
-                        percentage > 100 ? 'over-budget' :
-                        percentage >= 80 ? 'budget-warning' : ''
-                      }`}
+                      className={`budget-progress-fill ${status.className}`}
                       style={{ width: `${progress}%` }}
                     />
                   </div>
 
-                  <div className="budget-item-footer">
+                  <div className="budget-tracking-bottom">
                     <span>{percentage.toFixed(0)}% used</span>
-
                     <strong className={status.className}>
                       {status.message}
                     </strong>
                   </div>
 
-                  <div className={`budget-status ${status.className}`}>
-                    {status.label}
-                  </div>
                 </div>
               )
             })}
           </div>
         )}
 
-        {/* Unbudgeted spending */}
         {unbudgetedSpending > 0 && (
-          <div className="unbudgeted-notice">
-            <span>Unbudgeted spending</span>
+          <div className="budget-unbudgeted-alert">
+            <div>
+              <strong>Unbudgeted spending detected</strong>
+              <p>Some spending belongs to categories without a monthly limit.</p>
+            </div>
+
             <strong>{formatCurrency(unbudgetedSpending)}</strong>
           </div>
         )}
+
       </section>
+
     </div>
   )
 }

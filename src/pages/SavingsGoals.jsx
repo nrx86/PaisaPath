@@ -12,6 +12,7 @@ function SavingsGoals() {
   })
 
   const [showForm, setShowForm] = useState(false)
+  const [formError, setFormError] = useState('')
 
   const [formData, setFormData] = useState({
     title: '',
@@ -20,7 +21,6 @@ function SavingsGoals() {
     deadline: '',
   })
 
-  // Contribution form state
   const [activeGoalId, setActiveGoalId] = useState(null)
   const [contributionAmount, setContributionAmount] = useState('')
   const [contributionError, setContributionError] = useState('')
@@ -39,6 +39,8 @@ function SavingsGoals() {
       ...previous,
       [name]: value,
     }))
+
+    setFormError('')
   }
 
   const handleSubmit = (event) => {
@@ -55,7 +57,12 @@ function SavingsGoals() {
       target <= 0 ||
       saved < 0 ||
       saved > target
-    ) return
+    ) {
+      setFormError(
+        'Enter a valid goal name and amounts. Initial savings cannot exceed the target.'
+      )
+      return
+    }
 
     const newGoal = {
       id: Date.now(),
@@ -74,6 +81,7 @@ function SavingsGoals() {
       deadline: '',
     })
 
+    setFormError('')
     setShowForm(false)
   }
 
@@ -100,10 +108,7 @@ function SavingsGoals() {
     setGoals((previous) =>
       previous.map((item) =>
         item.id === id
-          ? {
-              ...item,
-              saved: item.saved + amount,
-            }
+          ? { ...item, saved: item.saved + amount }
           : item
       )
     )
@@ -133,141 +138,272 @@ function SavingsGoals() {
     (total, goal) => total + goal.saved, 0
   )
 
+  const totalRemaining = totalTarget - totalSaved
+
   const completedGoals = goals.filter(
     (goal) => goal.saved >= goal.target
   ).length
 
+  const overallProgress = totalTarget > 0
+    ? (totalSaved / totalTarget) * 100
+    : 0
+
   return (
-    <div className="savings-page">
-      <div className="transactions-heading">
+    <div className="savings-page redesigned-savings">
+
+      {/* Introduction */}
+      <section className="savings-intro">
         <div>
-          <h2>Save towards what matters.</h2>
-          <p>Set goals, track contributions and celebrate progress.</p>
+          <span className="section-kicker">YOUR FUTURE, YOUR GOALS</span>
+          <h2>Big plans start with small steps.</h2>
+          <p>
+            Set a target, make contributions and watch your progress grow.
+          </p>
         </div>
 
         <button
           type="button"
-          className="add-transaction-button"
-          onClick={() => setShowForm(!showForm)}
+          className="savings-create-button"
+          onClick={() => {
+            setShowForm((previous) => !previous)
+            setFormError('')
+          }}
         >
-          {showForm ? 'Cancel' : '+ Create Goal'}
+          <span>{showForm ? '×' : '+'}</span>
+          {showForm ? 'Close form' : 'Create a goal'}
         </button>
-      </div>
+      </section>
 
-      <section className="transaction-summary">
-        <div className="transaction-stat">
-          <span>Total target</span>
-          <strong>{formatCurrency(totalTarget)}</strong>
+      {/* Overall savings overview */}
+      <section className="savings-hero">
+        <div className="savings-hero-top">
+          <span>TOTAL SAVINGS JOURNEY</span>
+          <span>{overallProgress.toFixed(0)}% COMPLETE</span>
         </div>
 
-        <div className="transaction-stat">
-          <span>Total saved</span>
-          <strong className="income">
-            {formatCurrency(totalSaved)}
-          </strong>
+        <div className="savings-hero-figures">
+          <div>
+            <p>YOU HAVE SAVED</p>
+            <h2>{formatCurrency(totalSaved)}</h2>
+          </div>
+
+          <div className="savings-hero-target">
+            <p>YOUR TOTAL TARGET</p>
+            <strong>{formatCurrency(totalTarget)}</strong>
+          </div>
         </div>
 
-        <div className="transaction-stat">
-          <span>Goals completed</span>
-          <strong>{completedGoals} / {goals.length}</strong>
+        <div className="savings-overall-track">
+          <div
+            className="savings-overall-fill"
+            style={{ width: `${Math.min(overallProgress, 100)}%` }}
+          />
+        </div>
+
+        <div className="savings-hero-footer">
+          <span>{goals.length} savings goals</span>
+          <strong>{formatCurrency(totalRemaining)} left to achieve</strong>
         </div>
       </section>
 
+      {/* Summary cards */}
+      <section className="savings-summary-grid">
+
+        <div className="savings-summary-card">
+          <span className="savings-summary-icon">◎</span>
+          <p>TOTAL SAVED</p>
+          <strong>{formatCurrency(totalSaved)}</strong>
+          <span>Across all your goals</span>
+        </div>
+
+        <div className="savings-summary-card">
+          <span className="savings-summary-icon gold">◇</span>
+          <p>REMAINING TARGET</p>
+          <strong>{formatCurrency(totalRemaining)}</strong>
+          <span>Still to be saved</span>
+        </div>
+
+        <div className="savings-summary-card">
+          <span className="savings-summary-icon completed">✓</span>
+          <p>GOALS ACHIEVED</p>
+          <strong>{completedGoals} / {goals.length}</strong>
+          <span>Completed milestones</span>
+        </div>
+
+      </section>
+
+      {/* Create goal form */}
       {showForm && (
-        <form className="transaction-form" onSubmit={handleSubmit}>
-          <h3>Create a savings goal</h3>
+        <form className="savings-editor" onSubmit={handleSubmit}>
 
-          <label>
-            Goal name
-            <input
-              name="title"
-              value={formData.title}
-              onChange={handleChange}
-              placeholder="e.g. New headphones"
-              required
-            />
-          </label>
+          <div className="savings-editor-heading">
+            <div>
+              <span className="section-kicker">START SOMETHING NEW</span>
+              <h3>Create your savings goal</h3>
+            </div>
 
-          <label>
-            Target amount (₹)
-            <input
-              name="target"
-              type="number"
-              min="0.01"
-              step="0.01"
-              value={formData.target}
-              onChange={handleChange}
-              placeholder="Enter target amount"
-              required
-            />
-          </label>
+            <button
+              type="button"
+              className="savings-close-button"
+              onClick={() => {
+                setShowForm(false)
+                setFormError('')
+              }}
+              aria-label="Close savings goal form"
+            >
+              ×
+            </button>
+          </div>
 
-          <label>
-            Already saved (₹)
-            <input
-              name="saved"
-              type="number"
-              min="0"
-              step="0.01"
-              value={formData.saved}
-              onChange={handleChange}
-              placeholder="0"
-            />
-          </label>
+          <div className="savings-editor-grid">
 
-          <label>
-            Target date
-            <input
-              name="deadline"
-              type="date"
-              value={formData.deadline}
-              onChange={handleChange}
-            />
-          </label>
+            <label>
+              Goal name
+              <input
+                name="title"
+                value={formData.title}
+                onChange={handleChange}
+                placeholder="e.g. New laptop"
+                required
+              />
+            </label>
 
-          <button type="submit" className="add-transaction-button">
-            Save Goal
-          </button>
+            <label>
+              Target amount (₹)
+              <input
+                name="target"
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={formData.target}
+                onChange={handleChange}
+                placeholder="Enter target amount"
+                required
+              />
+            </label>
+
+            <label>
+              Already saved (₹)
+              <input
+                name="saved"
+                type="number"
+                min="0"
+                step="0.01"
+                value={formData.saved}
+                onChange={handleChange}
+                placeholder="0"
+              />
+            </label>
+
+            <label>
+              Target date
+              <input
+                name="deadline"
+                type="date"
+                value={formData.deadline}
+                onChange={handleChange}
+              />
+            </label>
+
+          </div>
+
+          {formError && (
+            <p className="savings-form-error" role="alert">
+              {formError}
+            </p>
+          )}
+
+          <div className="savings-editor-actions">
+            <button
+              type="button"
+              className="savings-cancel-button"
+              onClick={() => {
+                setShowForm(false)
+                setFormError('')
+              }}
+            >
+              Cancel
+            </button>
+
+            <button type="submit" className="savings-save-button">
+              Create savings goal
+            </button>
+          </div>
+
         </form>
       )}
 
-      <section className="transactions-table-panel">
-        <h3>Your savings goals</h3>
+      {/* Individual goals */}
+      <section className="savings-goals-section">
+
+        <div className="savings-section-heading">
+          <div>
+            <span className="section-kicker">YOUR MILESTONES</span>
+            <h3>Savings goals</h3>
+            <p>Every contribution brings you closer.</p>
+          </div>
+
+          <span className="savings-goal-count">
+            {goals.length} goals
+          </span>
+        </div>
 
         {goals.length === 0 ? (
-          <p className="empty-transactions">
-            No savings goals yet. Create your first goal!
-          </p>
+          <div className="savings-empty">
+            <span>◇</span>
+            <strong>Your next milestone starts here.</strong>
+            <p>Create your first savings goal and start tracking your progress.</p>
+          </div>
         ) : (
-          <div className="budget-list">
+          <div className="savings-goal-list">
+
             {goals.map((goal) => {
               const percentage = (goal.saved / goal.target) * 100
               const remaining = goal.target - goal.saved
               const completed = remaining === 0
 
               return (
-                <div className="budget-item" key={goal.id}>
-                  <div className="budget-item-heading">
-                    <strong>{goal.title}</strong>
-                    <span>
-                      {formatCurrency(goal.saved)} / {formatCurrency(goal.target)}
+                <article className="savings-goal-card" key={goal.id}>
+
+                  <div className="savings-goal-top">
+                    <div>
+                      <span className="savings-goal-label">
+                        {completed ? 'MILESTONE ACHIEVED' : 'SAVINGS TARGET'}
+                      </span>
+                      <h4>{goal.title}</h4>
+                    </div>
+
+                    <span className={`savings-goal-status ${completed ? 'completed' : ''}`}>
+                      {completed ? '✓ Completed' : 'In progress'}
                     </span>
                   </div>
 
-                  <div className="category-track">
+                  <div className="savings-goal-amounts">
+                    <div>
+                      <span>Saved so far</span>
+                      <strong>{formatCurrency(goal.saved)}</strong>
+                    </div>
+
+                    <div>
+                      <span>Target amount</span>
+                      <strong>{formatCurrency(goal.target)}</strong>
+                    </div>
+                  </div>
+
+                  <div className="savings-goal-track">
                     <div
-                      className="category-fill"
-                      style={{ width: `${percentage}%` }}
+                      className="savings-goal-fill"
+                      style={{ width: `${Math.min(percentage, 100)}%` }}
                     />
                   </div>
 
-                  <div className="budget-item-footer">
+                  <div className="savings-goal-progress">
                     <span>
                       {percentage.toFixed(0)}% completed
                       {goal.deadline ? ` · Target: ${goal.deadline}` : ''}
                     </span>
 
-                    <strong className={completed ? 'income' : ''}>
+                    <strong>
                       {completed
                         ? 'Goal achieved!'
                         : `${formatCurrency(remaining)} to go`}
@@ -275,10 +411,11 @@ function SavingsGoals() {
                   </div>
 
                   {!completed && (
-                    <>
+                    <div className="savings-contribution-area">
+
                       {activeGoalId === goal.id ? (
                         <form
-                          className="transaction-form"
+                          className="savings-contribution-form"
                           onSubmit={(event) =>
                             handleContributionSubmit(event, goal.id)
                           }
@@ -301,41 +438,49 @@ function SavingsGoals() {
                           </label>
 
                           {contributionError && (
-                            <p role="alert">{contributionError}</p>
+                            <p className="savings-form-error" role="alert">
+                              {contributionError}
+                            </p>
                           )}
 
-                          <button
-                            type="submit"
-                            className="add-transaction-button"
-                          >
-                            Save Contribution
-                          </button>
+                          <div className="savings-editor-actions">
+                            <button
+                              type="button"
+                              className="savings-cancel-button"
+                              onClick={closeContributionForm}
+                            >
+                              Cancel
+                            </button>
 
-                          <button
-                            type="button"
-                            className="cancel-contribution-button"
-                            onClick={closeContributionForm}
-                          >
-                            Cancel
-                          </button>
+                            <button
+                              type="submit"
+                              className="savings-save-button"
+                            >
+                              Save contribution
+                            </button>
+                          </div>
                         </form>
                       ) : (
                         <button
                           type="button"
-                          className="add-transaction-button"
+                          className="savings-contribute-button"
                           onClick={() => openContributionForm(goal.id)}
                         >
-                          + Add Contribution
+                          <span>+</span> Add contribution
                         </button>
                       )}
-                    </>
+
+                    </div>
                   )}
-                </div>
+
+                </article>
               )
             })}
+
           </div>
         )}
       </section>
+
     </div>
   )
 }

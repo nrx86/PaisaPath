@@ -98,20 +98,11 @@ function evaluatePurchase({
     }
   }
 
-if (price > discretionaryAmount) {
-  return {
-    status: 'NOT_RECOMMENDED',
-    ...resultDetails,
-    message: 'The purchase exceeds your available discretionary funds.',
-  }
-}
-
   if (price > discretionaryAmount) {
     return {
-      status: 'WAIT',
+      status: 'NOT_RECOMMENDED',
       ...resultDetails,
-      message:
-        'This purchase would use money reserved for essential expenses or savings commitments.',
+      message: 'The purchase exceeds your available discretionary funds.',
     }
   }
 
@@ -166,9 +157,10 @@ function CanIAfford() {
   }, [transactions, openingBalance])
 
   const savedGoalsAmount = useMemo(() => {
-    return savingsGoals.reduce((total, goal) => {
-      return total + (Number(goal.saved) || 0)
-    }, 0)
+    return savingsGoals.reduce(
+      (total, goal) => total + (Number(goal.saved) || 0),
+      0
+    )
   }, [savingsGoals])
 
   const categorySpending = useMemo(() => {
@@ -231,8 +223,7 @@ function CanIAfford() {
       ? Number(monthlyBudgets[category]) || 0
       : 0
 
-    const categorySpent =
-      categorySpending[category] || 0
+    const categorySpent = categorySpending[category] || 0
 
     const evaluation = evaluatePurchase({
       balance: recordedBalance,
@@ -248,241 +239,281 @@ function CanIAfford() {
     setResult(evaluation)
   }
 
-  const statusLabels = {
-    AFFORDABLE: 'Affordable',
-    WAIT: 'Consider waiting',
-    NOT_RECOMMENDED: 'Not recommended',
-    NEED_MORE_INFO: 'More information needed',
+  const statusConfig = {
+    AFFORDABLE: {
+      label: 'Affordable',
+      symbol: '✓',
+      className: 'affordable',
+      heading: 'This purchase fits your current plan.',
+    },
+    WAIT: {
+      label: 'Consider waiting',
+      symbol: '!',
+      className: 'wait',
+      heading: 'Pause and review your category budget.',
+    },
+    NOT_RECOMMENDED: {
+      label: 'Not recommended',
+      symbol: '×',
+      className: 'not-recommended',
+      heading: 'This purchase may stretch your finances.',
+    },
+    NEED_MORE_INFO: {
+      label: 'More information needed',
+      symbol: '?',
+      className: 'need-info',
+      heading: 'Some information needs attention.',
+    },
   }
 
+  const status = result ? statusConfig[result.status] : null
+
   return (
-    <div className="afford-page">
-      <div className="transactions-heading">
+    <div className="afford-page redesigned-afford">
+
+      {/* Introduction */}
+      <section className="afford-intro">
         <div>
+          <span className="section-kicker">SMARTER SPENDING DECISIONS</span>
           <h2>Think before you spend.</h2>
           <p>
-            Understand how a purchase fits into your finances.
+            Check how a purchase fits into your available money,
+            upcoming commitments and monthly budget.
           </p>
         </div>
-      </div>
-
-      {/* Recorded balance */}
-      <section className="transaction-summary">
-        <div className="transaction-stat">
-          <span>Net balance from all logged transactions</span>
-
-          <strong>
-            {formatCurrency(recordedBalance)}
-          </strong>
-
-          <small>
-            Calculated from recorded income, expenses and opening
-            balance. This may differ from your actual bank balance.
-          </small>
-        </div>
       </section>
 
-      {/* Financial context */}
-      <section className="transaction-summary">
-        <div className="transaction-stat">
-          <span>Existing savings goals</span>
-
-          <strong className="income">
-            {formatCurrency(savedGoalsAmount)}
-          </strong>
+      {/* Available balance */}
+      <section className="afford-balance-hero">
+        <div className="afford-balance-top">
+          <span>YOUR RECORDED FINANCIAL POSITION</span>
+          <span>LIVE TRANSACTION DATA</span>
         </div>
 
-        <div className="transaction-stat">
-          <span>Active monthly budgets</span>
+        <div className="afford-balance-main">
+          <div>
+            <p>RECORDED BALANCE</p>
+            <h2>{formatCurrency(recordedBalance)}</h2>
+          </div>
 
-          <strong>
-            {Object.keys(monthlyBudgets).length}
-          </strong>
+          <div className="afford-context-stats">
+            <div>
+              <span>Existing savings goals</span>
+              <strong>{formatCurrency(savedGoalsAmount)}</strong>
+            </div>
+            <div>
+              <span>Active monthly budgets</span>
+              <strong>{Object.keys(monthlyBudgets).length}</strong>
+            </div>
+          </div>
         </div>
+
+        <p className="afford-balance-note">
+          Based on opening balance and logged transactions. This may
+          differ from your actual bank balance.
+        </p>
       </section>
 
-      {/* Purchase form */}
-      <section className="transactions-table-panel">
-        <h3>Evaluate a purchase</h3>
+      {/* Purchase evaluation form */}
+      <section className="afford-workspace">
 
-        <form
-          className="transaction-form"
-          onSubmit={handleSubmit}
-        >
-          <label>
-            What do you want to buy?
+        <div className="afford-form-panel">
+          <div className="afford-panel-heading">
+            <span className="section-kicker">PURCHASE CHECK</span>
+            <h3>What are you planning to buy?</h3>
+            <p>
+              Add the purchase details and your upcoming financial
+              commitments to evaluate it.
+            </p>
+          </div>
 
-            <input
-              name="product"
-              value={formData.product}
-              onChange={handleChange}
-              placeholder="e.g. Wireless headphones"
-              required
-            />
-          </label>
+          <form className="afford-form" onSubmit={handleSubmit}>
 
-          <label>
-            Purchase category
+            <label className="afford-field afford-field-wide">
+              What do you want to buy?
+              <input
+                name="product"
+                value={formData.product}
+                onChange={handleChange}
+                placeholder="e.g. Wireless headphones"
+                required
+              />
+            </label>
 
-            <select
-              name="category"
-              value={formData.category}
-              onChange={handleChange}
-            >
-              {budgetCategories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
-          </label>
+            <label className="afford-field">
+              Purchase category
+              <select
+                name="category"
+                value={formData.category}
+                onChange={handleChange}
+              >
+                {budgetCategories.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          <label>
-            Purchase price (₹)
+            <label className="afford-field">
+              Purchase price (₹)
+              <input
+                name="price"
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={formData.price}
+                onChange={handleChange}
+                placeholder="Enter price"
+                required
+              />
+            </label>
 
-            <input
-              name="price"
-              type="number"
-              min="0.01"
-              step="0.01"
-              value={formData.price}
-              onChange={handleChange}
-              placeholder="Enter price"
-              required
-            />
-          </label>
+            <div className="afford-form-divider">
+              <span>YOUR UPCOMING COMMITMENTS</span>
+            </div>
 
-          <label>
-            Upcoming essential expenses (₹)
+            <label className="afford-field">
+              Essential expenses (₹)
+              <input
+                name="essentialExpenses"
+                type="number"
+                min="0"
+                step="0.01"
+                value={formData.essentialExpenses}
+                onChange={handleChange}
+                placeholder="e.g. 1500"
+                required
+              />
+              <small>Expenses you still need to cover.</small>
+            </label>
 
-            <input
-              name="essentialExpenses"
-              type="number"
-              min="0"
-              step="0.01"
-              value={formData.essentialExpenses}
-              onChange={handleChange}
-              placeholder="Enter amount"
-              required
-            />
-          </label>
+            <label className="afford-field">
+              Savings commitments (₹)
+              <input
+                name="savingsCommitments"
+                type="number"
+                min="0"
+                step="0.01"
+                value={formData.savingsCommitments}
+                onChange={handleChange}
+                placeholder="e.g. 1000"
+                required
+              />
+              <small>Additional savings you plan to set aside.</small>
+            </label>
 
-          <label>
-            Upcoming savings commitments (₹)
+            <button type="submit" className="afford-submit-button">
+              Evaluate this purchase <span>→</span>
+            </button>
 
-            <input
-              name="savingsCommitments"
-              type="number"
-              min="0"
-              step="0.01"
-              value={formData.savingsCommitments}
-              onChange={handleChange}
-              placeholder="Enter amount"
-              required
-            />
-          </label>
+          </form>
+        </div>
 
-          <button
-            type="submit"
-            className="add-transaction-button"
-          >
-            Check affordability
-          </button>
-        </form>
-      </section>
+        {/* Decision result */}
+        <aside className="afford-result-panel">
 
-      {/* Evaluation results */}
-      {result && (
-        <section className="transactions-table-panel">
-          <h3>Purchase evaluation</h3>
+          <div className="afford-result-heading">
+            <span className="section-kicker">YOUR DECISION</span>
+            <h3>Purchase assessment</h3>
+          </div>
 
-          <strong>
-            {statusLabels[result.status] || result.status}
-          </strong>
+          {!result ? (
+            <div className="afford-result-empty">
+              <span>₹</span>
+              <strong>Your assessment will appear here.</strong>
+              <p>
+                Complete the purchase details to see how it fits
+                your current financial position.
+              </p>
+            </div>
+          ) : (
+            <div className={`afford-result-content ${status.className}`}>
 
-          <p>{result.message}</p>
-
-          {result.discretionaryAmount !== undefined && (
-            <>
-              <div className="financial-insight-list">
-                <div className="financial-insight">
-                  <span>Available discretionary funds</span>
-
-                  <strong>
-                    {formatCurrency(result.discretionaryAmount)}
-                  </strong>
-                </div>
-
-                <div className="financial-insight">
-                  <span>Remaining after purchase</span>
-
-                  <strong
-                    className={
-                      result.remainingAfterPurchase < 0
-                        ? 'expense'
-                        : 'income'
-                    }
-                  >
-                    {formatCurrency(result.remainingAfterPurchase)}
-                  </strong>
+              <div className="afford-result-status">
+                <span>{status.symbol}</span>
+                <div>
+                  <small>RECOMMENDATION</small>
+                  <strong>{status.label}</strong>
                 </div>
               </div>
 
-              {result.budgetRemaining !== null && (
-                <div className="financial-insight-list">
-                  <h4>Category budget check</h4>
+              <h4>{status.heading}</h4>
+              <p className="afford-result-message">{result.message}</p>
 
-                  <div className="financial-insight">
-                    <span>{result.category} budget</span>
+              {result.discretionaryAmount !== undefined && (
+                <>
+                  <div className="afford-result-metrics">
+                    <div>
+                      <span>Available discretionary funds</span>
+                      <strong>
+                        {formatCurrency(result.discretionaryAmount)}
+                      </strong>
+                    </div>
 
-                    <strong>
-                      {formatCurrency(result.categoryBudget)}
-                    </strong>
-                  </div>
-
-                  <div className="financial-insight">
-                    <span>Already spent this month</span>
-
-                    <strong>
-                      {formatCurrency(result.categorySpent)}
-                    </strong>
-                  </div>
-
-                  <div className="financial-insight">
-                    <span>Budget remaining before purchase</span>
-
-                    <strong
-                      className={
-                        result.budgetRemaining < 0
+                    <div>
+                      <span>Remaining after purchase</span>
+                      <strong className={
+                        result.remainingAfterPurchase < 0
                           ? 'expense'
-                          : ''
-                      }
-                    >
-                      {formatCurrency(result.budgetRemaining)}
-                    </strong>
+                          : 'income'
+                      }>
+                        {formatCurrency(result.remainingAfterPurchase)}
+                      </strong>
+                    </div>
                   </div>
-                </div>
+
+                  {result.budgetRemaining !== null ? (
+                    <div className="afford-category-check">
+                      <span className="section-kicker">
+                        CATEGORY BUDGET CHECK
+                      </span>
+
+                      <div>
+                        <span>{result.category} budget</span>
+                        <strong>{formatCurrency(result.categoryBudget)}</strong>
+                      </div>
+
+                      <div>
+                        <span>Already spent this month</span>
+                        <strong>{formatCurrency(result.categorySpent)}</strong>
+                      </div>
+
+                      <div>
+                        <span>Remaining before purchase</span>
+                        <strong className={
+                          result.budgetRemaining < 0 ? 'expense' : ''
+                        }>
+                          {formatCurrency(result.budgetRemaining)}
+                        </strong>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="afford-no-budget-note">
+                      No monthly budget is set for {formData.category}.
+                      This purchase was evaluated using your available
+                      discretionary funds instead.
+                    </div>
+                  )}
+                </>
               )}
 
-              {!Object.prototype.hasOwnProperty.call(
-                monthlyBudgets,
-                formData.category
-              ) && (
-                <p>
-                  No monthly budget is set for {formData.category}.
-                  This purchase was evaluated using your available
-                  discretionary funds instead.
-                </p>
-              )}
-            </>
+            </div>
           )}
-        </section>
-      )}
 
-      <p className="empty-transactions">
-        Existing savings goal amounts are displayed separately.
-        Enter any additional upcoming savings commitments above.
-      </p>
+        </aside>
+      </section>
+
+      {/* Savings clarification */}
+      <section className="afford-savings-note">
+        <span>i</span>
+        <p>
+          Existing savings goal amounts are displayed separately and
+          are not deducted automatically. Enter any additional upcoming
+          savings commitments above to include them in this assessment.
+        </p>
+      </section>
+
     </div>
   )
 }
