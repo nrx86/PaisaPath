@@ -12,12 +12,18 @@ function SavingsGoals() {
   })
 
   const [showForm, setShowForm] = useState(false)
+
   const [formData, setFormData] = useState({
     title: '',
     target: '',
     saved: '',
     deadline: '',
   })
+
+  // Contribution form state
+  const [activeGoalId, setActiveGoalId] = useState(null)
+  const [contributionAmount, setContributionAmount] = useState('')
+  const [contributionError, setContributionError] = useState('')
 
   useEffect(() => {
     localStorage.setItem('paisapath_savings_goals', JSON.stringify(goals))
@@ -40,8 +46,10 @@ function SavingsGoals() {
 
     const target = Number(formData.target)
     const saved = Number(formData.saved || 0)
+    const title = formData.title.trim()
 
     if (
+      !title ||
       !Number.isFinite(target) ||
       !Number.isFinite(saved) ||
       target <= 0 ||
@@ -51,7 +59,7 @@ function SavingsGoals() {
 
     const newGoal = {
       id: Date.now(),
-      title: formData.title.trim(),
+      title,
       target,
       saved,
       deadline: formData.deadline,
@@ -69,27 +77,52 @@ function SavingsGoals() {
     setShowForm(false)
   }
 
-  const handleContribution = (id) => {
-    const amountInput = window.prompt('Enter contribution amount (₹):')
-    if (amountInput === null || amountInput.trim() === '') return
+  const handleContributionSubmit = (event, id) => {
+    event.preventDefault()
 
-    const amount = Number(amountInput)
+    const amount = Number(contributionAmount)
+    const goal = goals.find((item) => item.id === id)
 
-    if (!Number.isFinite(amount) || amount <= 0) {
-      window.alert('Please enter a valid positive amount.')
+    if (!goal || !Number.isFinite(amount) || amount <= 0) {
+      setContributionError('Enter a valid positive contribution amount.')
+      return
+    }
+
+    const remaining = goal.target - goal.saved
+
+    if (amount > remaining) {
+      setContributionError(
+        `Your contribution cannot exceed ${formatCurrency(remaining)}.`
+      )
       return
     }
 
     setGoals((previous) =>
-      previous.map((goal) =>
-        goal.id === id
+      previous.map((item) =>
+        item.id === id
           ? {
-              ...goal,
-              saved: Math.min(goal.saved + amount, goal.target),
+              ...item,
+              saved: item.saved + amount,
             }
-          : goal
+          : item
       )
     )
+
+    setActiveGoalId(null)
+    setContributionAmount('')
+    setContributionError('')
+  }
+
+  const openContributionForm = (id) => {
+    setActiveGoalId(id)
+    setContributionAmount('')
+    setContributionError('')
+  }
+
+  const closeContributionForm = () => {
+    setActiveGoalId(null)
+    setContributionAmount('')
+    setContributionError('')
   }
 
   const totalTarget = goals.reduce(
@@ -113,6 +146,7 @@ function SavingsGoals() {
         </div>
 
         <button
+          type="button"
           className="add-transaction-button"
           onClick={() => setShowForm(!showForm)}
         >
@@ -241,12 +275,60 @@ function SavingsGoals() {
                   </div>
 
                   {!completed && (
-                    <button
-                      className="add-transaction-button"
-                      onClick={() => handleContribution(goal.id)}
-                    >
-                      + Add Contribution
-                    </button>
+                    <>
+                      {activeGoalId === goal.id ? (
+                        <form
+                          className="transaction-form"
+                          onSubmit={(event) =>
+                            handleContributionSubmit(event, goal.id)
+                          }
+                        >
+                          <label>
+                            Contribution amount (₹)
+                            <input
+                              type="number"
+                              min="0.01"
+                              step="0.01"
+                              max={remaining}
+                              value={contributionAmount}
+                              onChange={(event) => {
+                                setContributionAmount(event.target.value)
+                                setContributionError('')
+                              }}
+                              placeholder="Enter amount"
+                              required
+                            />
+                          </label>
+
+                          {contributionError && (
+                            <p role="alert">{contributionError}</p>
+                          )}
+
+                          <button
+                            type="submit"
+                            className="add-transaction-button"
+                          >
+                            Save Contribution
+                          </button>
+
+                          <button
+                            type="button"
+                            className="cancel-contribution-button"
+                            onClick={closeContributionForm}
+                          >
+                            Cancel
+                          </button>
+                        </form>
+                      ) : (
+                        <button
+                          type="button"
+                          className="add-transaction-button"
+                          onClick={() => openContributionForm(goal.id)}
+                        >
+                          + Add Contribution
+                        </button>
+                      )}
+                    </>
                   )}
                 </div>
               )
