@@ -994,3 +994,42 @@
 .transaction-action-button.delete-action:hover {
   background: #fbefef;
 }
+
+/* Budget intelligence status */
+
+.budget-status {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.budget-healthy {
+  color: #52796f;
+}
+
+.budget-warning {
+  color: #a87528;
+}
+
+.budget-warning-text {
+  color: #a87528;
+}
+
+.over-budget {
+  color: #b45f5f;
+}
+
+.budget-status.budget-healthy {
+  background: #edf3ef;
+}
+
+.budget-status.budget-warning {
+  background: #faf2e5;
+}
+
+.budget-status.over-budget {
+  background: #fbefef;
+}

@@ -35,6 +35,7 @@ function Budgets() {
   })
 
   const [showForm, setShowForm] = useState(false)
+  const [formError, setFormError] = useState('')
 
   useEffect(() => {
     localStorage.setItem('paisapath_budgets', JSON.stringify(budgets))
@@ -42,7 +43,7 @@ function Budgets() {
 
   const monthlyBudgets = budgets[currentMonth] || {}
 
-  // Calculate monthly spending for each category
+  // Calculate monthly spending by category
   const categorySpending = transactions
     .filter(
       (item) =>
@@ -56,25 +57,78 @@ function Budgets() {
       return totals
     }, {})
 
+  // Overall budget calculations
   const totalBudget = Object.values(monthlyBudgets)
     .reduce((total, amount) => total + amount, 0)
 
   const totalSpent = Object.keys(monthlyBudgets)
-  .reduce(
-    (total, category) => total + (categorySpending[category] || 0),
-    0
-  )
+    .reduce(
+      (total, category) =>
+        total + (categorySpending[category] || 0),
+      0
+    )
+
   const unbudgetedSpending = Object.keys(categorySpending)
-  .filter((category) => !monthlyBudgets[category])
-  .reduce(
-    (total, category) => total + categorySpending[category],
-    0
-  )
+    .filter((category) => !monthlyBudgets[category])
+    .reduce(
+      (total, category) => total + categorySpending[category],
+      0
+    )
 
   const remaining = totalBudget - totalSpent
 
   const formatCurrency = (amount) =>
-    `₹${amount.toLocaleString('en-IN')}`
+    `${amount < 0 ? '-' : ''}₹${Math.abs(amount).toLocaleString('en-IN')}`
+
+  // Determine budget health
+  const getBudgetStatus = (spent, limit) => {
+    const percentage = (spent / limit) * 100
+
+    if (percentage > 100) {
+      return {
+        label: 'Exceeded',
+        message: `${formatCurrency(spent - limit)} over your limit`,
+        className: 'over-budget',
+      }
+    }
+
+    if (percentage >= 100) {
+      return {
+        label: 'Limit reached',
+        message: 'Your entire budget has been used',
+        className: 'budget-warning',
+      }
+    }
+
+    if (percentage >= 80) {
+      return {
+        label: 'Warning',
+        message: `${formatCurrency(limit - spent)} remaining`,
+        className: 'budget-warning',
+      }
+    }
+
+    return {
+      label: 'Healthy',
+      message: `${formatCurrency(limit - spent)} remaining`,
+      className: 'budget-healthy',
+    }
+  }
+
+  // Count categories by budget status
+  const budgetEntries = Object.entries(monthlyBudgets)
+
+  const warningCount = budgetEntries.filter(([category, limit]) => {
+    const spent = categorySpending[category] || 0
+    const percentage = (spent / limit) * 100
+
+    return percentage >= 80 && percentage <= 100
+  }).length
+
+  const exceededCount = budgetEntries.filter(([category, limit]) => {
+    const spent = categorySpending[category] || 0
+    return spent > limit
+  }).length
 
   const handleChange = (event) => {
     const { name, value } = event.target
@@ -83,6 +137,8 @@ function Budgets() {
       ...previous,
       [name]: value,
     }))
+
+    setFormError('')
   }
 
   const handleSubmit = (event) => {
@@ -90,7 +146,10 @@ function Budgets() {
 
     const amount = Number(formData.amount)
 
-    if (!Number.isFinite(amount) || amount <= 0) return
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setFormError('Enter a valid budget amount greater than zero.')
+      return
+    }
 
     setBudgets((previous) => ({
       ...previous,
@@ -105,10 +164,9 @@ function Budgets() {
       amount: '',
     })
 
+    setFormError('')
     setShowForm(false)
   }
-
-  const budgetEntries = Object.entries(monthlyBudgets)
 
   return (
     <div className="budgets-page">
@@ -119,13 +177,18 @@ function Budgets() {
         </div>
 
         <button
+          type="button"
           className="add-transaction-button"
-          onClick={() => setShowForm(!showForm)}
+          onClick={() => {
+            setShowForm((previous) => !previous)
+            setFormError('')
+          }}
         >
           {showForm ? 'Cancel' : '+ Set Budget'}
         </button>
       </div>
 
+      {/* Budget summary */}
       <section className="transaction-summary">
         <div className="transaction-stat">
           <span>Total budget</span>
@@ -147,6 +210,37 @@ function Budgets() {
         </div>
       </section>
 
+      {/* Budget health overview */}
+      {budgetEntries.length > 0 && (
+        <section className="transactions-table-panel">
+          <h3>Budget health overview</h3>
+
+          <div className="financial-insight-list">
+            <div className="financial-insight">
+              <span>Healthy budgets</span>
+              <strong className="income">
+                {budgetEntries.length - warningCount - exceededCount}
+              </strong>
+            </div>
+
+            <div className="financial-insight">
+              <span>Warning budgets</span>
+              <strong className={warningCount > 0 ? 'budget-warning-text' : ''}>
+                {warningCount}
+              </strong>
+            </div>
+
+            <div className="financial-insight">
+              <span>Exceeded budgets</span>
+              <strong className={exceededCount > 0 ? 'expense' : ''}>
+                {exceededCount}
+              </strong>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Create or update budget */}
       {showForm && (
         <form className="transaction-form" onSubmit={handleSubmit}>
           <h3>Set a monthly budget</h3>
@@ -180,12 +274,15 @@ function Budgets() {
             />
           </label>
 
+          {formError && <p role="alert">{formError}</p>}
+
           <button type="submit" className="add-transaction-button">
             Save Budget
           </button>
         </form>
       )}
 
+      {/* Category-wise budget tracking */}
       <section className="transactions-table-panel">
         <h3>Monthly category budgets</h3>
 
@@ -199,12 +296,13 @@ function Budgets() {
               const spent = categorySpending[category] || 0
               const percentage = (spent / limit) * 100
               const progress = Math.min(percentage, 100)
-              const isOverBudget = spent > limit
+              const status = getBudgetStatus(spent, limit)
 
               return (
                 <div className="budget-item" key={category}>
                   <div className="budget-item-heading">
                     <strong>{category}</strong>
+
                     <span>
                       {formatCurrency(spent)} / {formatCurrency(limit)}
                     </span>
@@ -213,35 +311,35 @@ function Budgets() {
                   <div className="category-track">
                     <div
                       className={`category-fill ${
-                        isOverBudget ? 'over-budget' : ''
+                        percentage > 100 ? 'over-budget' :
+                        percentage >= 80 ? 'budget-warning' : ''
                       }`}
                       style={{ width: `${progress}%` }}
                     />
                   </div>
 
                   <div className="budget-item-footer">
-                    <span>
-                      {percentage.toFixed(0)}% used
-                    </span>
+                    <span>{percentage.toFixed(0)}% used</span>
 
-                    <strong className={isOverBudget ? 'expense' : 'income'}>
-                      {isOverBudget
-                        ? `${formatCurrency(spent - limit)} over budget`
-                        : `${formatCurrency(limit - spent)} remaining`}
+                    <strong className={status.className}>
+                      {status.message}
                     </strong>
+                  </div>
+
+                  <div className={`budget-status ${status.className}`}>
+                    {status.label}
                   </div>
                 </div>
               )
             })}
-                    </div>
+          </div>
         )}
 
+        {/* Unbudgeted spending */}
         {unbudgetedSpending > 0 && (
           <div className="unbudgeted-notice">
             <span>Unbudgeted spending</span>
-            <strong>
-              {formatCurrency(unbudgetedSpending)}
-            </strong>
+            <strong>{formatCurrency(unbudgetedSpending)}</strong>
           </div>
         )}
       </section>
