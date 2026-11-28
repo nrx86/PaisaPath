@@ -891,3 +891,61 @@
 .unbudgeted-notice strong {
   color: #26332f;
 }
+
+/* ===== INSIGHTS & ANALYTICS ===== */
+
+.insights-page {
+  width: 100%;
+  min-width: 0;
+}
+
+.insight-chart {
+  position: relative;
+  width: 100%;
+  height: 300px;
+  margin-top: 22px;
+}
+
+.doughnut-chart {
+  height: 280px;
+}
+
+.insights-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.insights-chart-grid .transactions-table-panel {
+  min-width: 0;
+}
+
+.financial-insight-list {
+  display: grid;
+  gap: 0;
+  margin-top: 15px;
+}
+
+.financial-insight {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 15px 0;
+  border-top: 1px solid #edf1ed;
+  font-size: 12px;
+}
+
+.financial-insight span {
+  color: #718078;
+}
+
+.financial-insight strong {
+  text-align: right;
+}
+
+@media (max-width: 800px) {
+  .insights-chart-grid {
+    grid-template-columns: 1fr;
+  }
+}
