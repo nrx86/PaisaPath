@@ -3,6 +3,7 @@ import { useState } from 'react'
 import './App.css'
 import Transactions from './pages/Transactions'
 import Dashboard from './pages/Dashboard' 
+import Budgets from './pages/Budgets'
 
 const navItems = ['Dashboard', 'Transactions', 'Budgets', 'Savings Goals', 'Insights']
 
@@ -64,6 +65,8 @@ function App() {
   <Dashboard />
 ) : activeNav === 'Transactions' ? (
   <Transactions />
+) : activeNav === 'Budgets' ? (
+  <Budgets />
 ) : (
   <section className="welcome-section">
     <div>
