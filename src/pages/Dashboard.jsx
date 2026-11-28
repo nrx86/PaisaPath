@@ -2,7 +2,7 @@
 import { useTransactions } from '../context/TransactionContext'
 
 function Dashboard() {
-  const { transactions, openingBalance} = useTransactions()
+  const { transactions, openingBalance } = useTransactions()
 
   const totalIncome = transactions
     .filter((item) => item.type === 'income')
@@ -13,8 +13,8 @@ function Dashboard() {
     .reduce((total, item) => total + item.amount, 0)
 
   const balance = openingBalance + totalIncome - totalExpenses
+  const savings = totalIncome - totalExpenses
 
-  // Calculate spending by category
   const categoryTotals = transactions
     .filter((item) => item.type === 'expense')
     .reduce((totals, item) => {
@@ -27,7 +27,6 @@ function Dashboard() {
 
   const highestCategory = categories[0]
 
-  // Get the five most recent transactions
   const recentTransactions = [...transactions]
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 5)
@@ -35,95 +34,212 @@ function Dashboard() {
   const formatCurrency = (amount) =>
     `₹${amount.toLocaleString('en-IN')}`
 
+  const currentMonth = new Date().toLocaleDateString('en-IN', {
+    month: 'long',
+    year: 'numeric',
+  })
+
+  const categoryColors = [
+    '#4F806B',
+    '#D6B875',
+    '#C87563',
+  ]
+
   return (
     <div className="dashboard-page">
-      <section className="welcome-section">
+
+      {/* Dashboard introduction */}
+      <section className="dashboard-intro">
         <div>
+          <span className="section-kicker">YOUR FINANCIAL OVERVIEW</span>
           <h2>Your money, your direction.</h2>
-          <p>Here's an overview of your financial activity.</p>
+          <p>A little clarity goes a long way. Here's where you stand.</p>
         </div>
-        <span className="date-label">November 2026</span>
+
+        <span className="dashboard-period">{currentMonth}</span>
       </section>
 
-      <section className="transaction-summary">
-        <div className="transaction-stat">
-          <span>Total balance</span>
-          <strong>{formatCurrency(balance)}</strong>
+      {/* Main balance section */}
+      <section className="balance-hero">
+        <div className="balance-hero-top">
+          <span>YOUR TOTAL BALANCE</span>
+          <span className="balance-live-label">
+            <span className="balance-live-dot" />
+            CURRENT POSITION
+          </span>
         </div>
 
-        <div className="transaction-stat">
-          <span>Total income</span>
-          <strong className="income">
-            {formatCurrency(totalIncome)}
-          </strong>
-        </div>
+        <h2>{formatCurrency(balance)}</h2>
 
-        <div className="transaction-stat">
-          <span>Total expenses</span>
-          <strong className="expense">
-            {formatCurrency(totalExpenses)}
-          </strong>
-        </div>
-      </section>
-
-      <section className="transactions-table-panel">
-        <h3>Spending by category</h3>
-
-        {categories.length === 0 ? (
-          <p>No expenses recorded yet.</p>
-        ) : (
-          <div className="category-list">
-            {categories.map(([category, amount]) => (
-              <div className="category-row" key={category}>
-                <div className="category-info">
-                  <strong>{category}</strong>
-                  <span>{formatCurrency(amount)}</span>
-                </div>
-
-                <div className="category-track">
-                  <div
-                    className="category-fill"
-                    style={{
-                      width: `${(amount / totalExpenses) * 100}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {highestCategory && (
-          <p className="category-insight">
-            Your highest spending category is{' '}
-            <strong>{highestCategory[0]}</strong>.
+        <div className="balance-hero-bottom">
+          <p>
+            {savings >= 0
+              ? `You've retained ${formatCurrency(savings)} from your recorded income.`
+              : `Your recorded expenses exceed your income by ${formatCurrency(Math.abs(savings))}.`}
           </p>
-        )}
+          <span className="balance-mark">₹</span>
+        </div>
       </section>
 
-      <section className="transactions-table-panel">
-        <h3>Recent transactions</h3>
+      {/* Financial summary */}
+      <section className="dashboard-stat-grid">
 
-        {recentTransactions.length === 0 ? (
-          <p>No transactions recorded yet.</p>
-        ) : (
-          <div className="transaction-table">
-            {recentTransactions.map((item) => (
-              <div className="transaction-table-row" key={item.id}>
-                <div>
-                  <strong>{item.title}</strong>
-                  <span>{item.category} · {item.date}</span>
-                </div>
-
-                <strong className={item.type === 'income' ? 'income' : 'expense'}>
-                  {item.type === 'income' ? '+' : '-'}
-                  {formatCurrency(item.amount)}
-                </strong>
-              </div>
-            ))}
+        <div className="dashboard-stat income-stat">
+          <div className="dashboard-stat-top">
+            <span className="stat-indicator">INCOME</span>
+            <span className="stat-symbol">↗</span>
           </div>
-        )}
+          <strong>{formatCurrency(totalIncome)}</strong>
+          <p>Total recorded income</p>
+        </div>
+
+        <div className="dashboard-stat expense-stat">
+          <div className="dashboard-stat-top">
+            <span className="stat-indicator">EXPENSES</span>
+            <span className="stat-symbol">↘</span>
+          </div>
+          <strong>{formatCurrency(totalExpenses)}</strong>
+          <p>Total recorded expenses</p>
+        </div>
+
+        <div className="dashboard-stat savings-stat">
+          <div className="dashboard-stat-top">
+            <span className="stat-indicator">NET SAVINGS</span>
+            <span className="stat-symbol">◎</span>
+          </div>
+          <strong>{formatCurrency(savings)}</strong>
+          <p>Income minus expenses</p>
+        </div>
+
       </section>
+
+      {/* Analysis and transactions */}
+      <section className="dashboard-content-grid">
+
+        <div className="dashboard-section-card spending-card">
+          <div className="dashboard-section-heading">
+            <div>
+              <span className="section-kicker">WHERE IT GOES</span>
+              <h3>Spending breakdown</h3>
+            </div>
+            <span className="section-count">
+              {categories.length} categories
+            </span>
+          </div>
+
+          {categories.length === 0 ? (
+            <p className="dashboard-empty">
+              No expenses recorded yet.
+            </p>
+          ) : (
+            <div className="dashboard-category-list">
+              {categories.map(([category, amount], index) => {
+                const percentage = totalExpenses > 0
+                  ? (amount / totalExpenses) * 100
+                  : 0
+
+                return (
+                  <div className="dashboard-category" key={category}>
+                    <div className="dashboard-category-heading">
+                      <div className="dashboard-category-name">
+                        <span
+                          className="dashboard-category-dot"
+                          style={{
+                            backgroundColor:
+                              categoryColors[index % categoryColors.length],
+                          }}
+                        />
+                        <strong>{category}</strong>
+                      </div>
+
+                      <div className="dashboard-category-value">
+                        <strong>{formatCurrency(amount)}</strong>
+                        <span>{percentage.toFixed(1)}%</span>
+                      </div>
+                    </div>
+
+                    <div className="dashboard-category-track">
+                      <div
+                        className="dashboard-category-fill"
+                        style={{
+                          width: `${percentage}%`,
+                          backgroundColor:
+                            categoryColors[index % categoryColors.length],
+                        }}
+                      />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
+          {highestCategory && (
+            <div className="dashboard-highlight">
+              <span className="highlight-symbol">↗</span>
+              <p>
+                Your highest spending category is{' '}
+                <strong>{highestCategory[0]}</strong>, at{' '}
+                <strong>{formatCurrency(highestCategory[1])}</strong>.
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="dashboard-section-card recent-card">
+          <div className="dashboard-section-heading">
+            <div>
+              <span className="section-kicker">MONEY MOVEMENT</span>
+              <h3>Recent activity</h3>
+            </div>
+            <span className="section-count">
+              Latest 5
+            </span>
+          </div>
+
+          {recentTransactions.length === 0 ? (
+            <p className="dashboard-empty">
+              No transactions recorded yet.
+            </p>
+          ) : (
+            <div className="dashboard-recent-list">
+              {recentTransactions.map((item) => (
+                <div className="dashboard-recent-item" key={item.id}>
+                  <div className={`recent-type-icon ${item.type}`}>
+                    {item.type === 'income' ? '↗' : '↘'}
+                  </div>
+
+                  <div className="recent-item-details">
+                    <strong>{item.title}</strong>
+                    <span>{item.category} · {item.date}</span>
+                  </div>
+
+                  <strong
+                    className={`recent-amount ${item.type}`}
+                  >
+                    {item.type === 'income' ? '+' : '-'}
+                    {formatCurrency(item.amount)}
+                  </strong>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+      </section>
+
+      {/* Spending insight */}
+      <section className="dashboard-bottom-note">
+        <span className="bottom-note-symbol">✳</span>
+        <div>
+          <strong>Stay aware. Spend intentionally.</strong>
+          <p>
+            PaisaPath helps you understand your money habits,
+            one transaction at a time.
+          </p>
+        </div>
+      </section>
+
     </div>
   )
 }

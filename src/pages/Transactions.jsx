@@ -22,13 +22,11 @@ function Transactions() {
   const [editingId, setEditingId] = useState(null)
   const [filter, setFilter] = useState('all')
   const [formError, setFormError] = useState('')
-
   const [formData, setFormData] = useState(initialFormData)
 
   const formatCurrency = (amount) =>
     `₹${Math.abs(amount).toLocaleString('en-IN')}`
 
-  // Handle form input changes
   const handleChange = (event) => {
     const { name, value } = event.target
 
@@ -40,15 +38,18 @@ function Transactions() {
     setFormError('')
   }
 
-  // Open the form for a new transaction
   const handleAddClick = () => {
+    if (showForm && editingId === null) {
+      handleCancel()
+      return
+    }
+
     setEditingId(null)
     setFormData(initialFormData())
     setFormError('')
-    setShowForm((previous) => !previous)
+    setShowForm(true)
   }
 
-  // Open the form with existing transaction data
   const handleEdit = (transaction) => {
     setEditingId(transaction.id)
 
@@ -64,7 +65,6 @@ function Transactions() {
     setShowForm(true)
   }
 
-  // Save new or edited transaction
   const handleSubmit = (event) => {
     event.preventDefault()
 
@@ -94,7 +94,6 @@ function Transactions() {
     setFormError('')
   }
 
-  // Cancel adding or editing
   const handleCancel = () => {
     setShowForm(false)
     setEditingId(null)
@@ -102,7 +101,6 @@ function Transactions() {
     setFormError('')
   }
 
-  // Delete a transaction after confirmation
   const handleDelete = (id) => {
     const confirmed = window.confirm(
       'Are you sure you want to delete this transaction?'
@@ -117,13 +115,11 @@ function Transactions() {
     }
   }
 
-  // Filter transactions
   const filteredTransactions = transactions.filter((transaction) => {
     if (filter === 'all') return true
     return transaction.type === filter
   })
 
-  // Calculate totals
   const totalIncome = transactions
     .filter((item) => item.type === 'income')
     .reduce((total, item) => total + item.amount, 0)
@@ -135,142 +131,190 @@ function Transactions() {
   const netBalance = totalIncome - totalExpenses
 
   return (
-    <div className="transactions-page">
-      <div className="transactions-heading">
+    <div className="transactions-page redesigned-transactions">
+
+      {/* Page introduction */}
+      <section className="transactions-intro">
         <div>
-          <h2>Manage your money</h2>
-          <p>Keep track of every rupee you earn and spend.</p>
+          <span className="section-kicker">YOUR MONEY MOVEMENT</span>
+          <h2>Every rupee has a story.</h2>
+          <p>
+            Track what comes in, what goes out, and where it goes.
+          </p>
         </div>
 
         <button
           type="button"
-          className="add-transaction-button"
+          className="ledger-add-button"
           onClick={handleAddClick}
         >
-          {showForm ? 'Cancel' : '+ Add Transaction'}
+          <span>+</span>
+          {showForm && editingId === null ? 'Close form' : 'Add transaction'}
         </button>
-      </div>
+      </section>
 
-      <div className="transaction-summary">
-        <div className="transaction-stat">
-          <span>Total income</span>
-          <strong className="income">
-            {formatCurrency(totalIncome)}
-          </strong>
+      {/* Financial summary */}
+      <section className="ledger-summary">
+
+        <div className="ledger-stat">
+          <span className="ledger-stat-label">TOTAL INCOME</span>
+          <strong className="income">{formatCurrency(totalIncome)}</strong>
+          <span className="ledger-stat-caption">Money received</span>
         </div>
 
-        <div className="transaction-stat">
-          <span>Total expenses</span>
-          <strong className="expense">
-            {formatCurrency(totalExpenses)}
-          </strong>
+        <div className="ledger-stat">
+          <span className="ledger-stat-label">TOTAL EXPENSES</span>
+          <strong className="expense">{formatCurrency(totalExpenses)}</strong>
+          <span className="ledger-stat-caption">Money spent</span>
         </div>
 
-        <div className="transaction-stat">
-          <span>Net balance</span>
-          <strong className={netBalance < 0 ? 'expense' : ''}>
+        <div className="ledger-stat">
+          <span className="ledger-stat-label">NET BALANCE</span>
+          <strong className={netBalance < 0 ? 'expense' : 'income'}>
             {netBalance < 0 ? '-' : ''}
             {formatCurrency(netBalance)}
           </strong>
+          <span className="ledger-stat-caption">Income minus expenses</span>
         </div>
-      </div>
 
+      </section>
+
+      {/* Add / edit transaction form */}
       {showForm && (
-        <form className="transaction-form" onSubmit={handleSubmit}>
-          <h3>
-            {editingId !== null ? 'Edit transaction' : 'Add a transaction'}
-          </h3>
+        <form className="ledger-form" onSubmit={handleSubmit}>
 
-          <label>
-            Description
-            <input
-              name="title"
-              value={formData.title}
-              onChange={handleChange}
-              placeholder="e.g. Lunch at college"
-              required
-            />
-          </label>
+          <div className="ledger-form-heading">
+            <div>
+              <span className="section-kicker">
+                {editingId !== null ? 'UPDATE ENTRY' : 'NEW ENTRY'}
+              </span>
+              <h3>
+                {editingId !== null
+                  ? 'Edit transaction'
+                  : 'Add a transaction'}
+              </h3>
+            </div>
 
-          <label>
-            Amount (₹)
-            <input
-              name="amount"
-              type="number"
-              min="0.01"
-              step="0.01"
-              value={formData.amount}
-              onChange={handleChange}
-              placeholder="Enter amount"
-              required
-            />
-          </label>
-
-          <label>
-            Type
-            <select
-              name="type"
-              value={formData.type}
-              onChange={handleChange}
+            <button
+              type="button"
+              className="ledger-close-button"
+              onClick={handleCancel}
+              aria-label="Close transaction form"
             >
-              <option value="expense">Expense</option>
-              <option value="income">Income</option>
-            </select>
-          </label>
+              ×
+            </button>
+          </div>
 
-          <label>
-            Category
-            <select
-              name="category"
-              value={formData.category}
-              onChange={handleChange}
-            >
-              <option>Food</option>
-              <option>Travel</option>
-              <option>Shopping</option>
-              <option>Education</option>
-              <option>Entertainment</option>
-              <option>Health</option>
-              <option>Other</option>
-            </select>
-          </label>
+          <div className="ledger-form-grid">
 
-          <label>
-            Date
-            <input
-              name="date"
-              type="date"
-              value={formData.date}
-              onChange={handleChange}
-              required
-            />
-          </label>
+            <label>
+              Description
+              <input
+                name="title"
+                value={formData.title}
+                onChange={handleChange}
+                placeholder="e.g. Lunch at college"
+                required
+              />
+            </label>
+
+            <label>
+              Amount (₹)
+              <input
+                name="amount"
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={formData.amount}
+                onChange={handleChange}
+                placeholder="Enter amount"
+                required
+              />
+            </label>
+
+            <label>
+              Transaction type
+              <select
+                name="type"
+                value={formData.type}
+                onChange={handleChange}
+              >
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+              </select>
+            </label>
+
+            <label>
+              Category
+              <select
+                name="category"
+                value={formData.category}
+                onChange={handleChange}
+              >
+                <option>Food</option>
+                <option>Travel</option>
+                <option>Shopping</option>
+                <option>Education</option>
+                <option>Entertainment</option>
+                <option>Health</option>
+                <option>Other</option>
+              </select>
+            </label>
+
+            <label>
+              Date
+              <input
+                name="date"
+                type="date"
+                value={formData.date}
+                onChange={handleChange}
+                required
+              />
+            </label>
+
+          </div>
 
           {formError && (
-            <p role="alert">{formError}</p>
+            <p className="ledger-form-error" role="alert">
+              {formError}
+            </p>
           )}
 
-          <button type="submit" className="add-transaction-button">
-            {editingId !== null ? 'Update Transaction' : 'Save Transaction'}
-          </button>
+          <div className="ledger-form-actions">
+            <button
+              type="button"
+              className="ledger-cancel-button"
+              onClick={handleCancel}
+            >
+              Cancel
+            </button>
 
-          <button
-            type="button"
-            className="cancel-contribution-button"
-            onClick={handleCancel}
-          >
-            Cancel
-          </button>
+            <button type="submit" className="ledger-save-button">
+              {editingId !== null ? 'Update transaction' : 'Save transaction'}
+            </button>
+          </div>
+
         </form>
       )}
 
-      <section className="transactions-table-panel">
-        <div className="transaction-list-heading">
-          <h3>All transactions</h3>
+      {/* Transaction ledger */}
+      <section className="ledger-table-card">
+
+        <div className="ledger-table-heading">
+          <div>
+            <span className="section-kicker">YOUR RECORDS</span>
+            <h3>Transaction history</h3>
+            <p>
+              {filteredTransactions.length} transaction
+              {filteredTransactions.length !== 1 ? 's' : ''} found
+            </p>
+          </div>
 
           <select
+            className="ledger-filter"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
+            aria-label="Filter transactions"
           >
             <option value="all">All transactions</option>
             <option value="income">Income only</option>
@@ -279,36 +323,36 @@ function Transactions() {
         </div>
 
         {filteredTransactions.length === 0 ? (
-          <p className="empty-transactions">
-            No transactions found.
-          </p>
+          <div className="ledger-empty">
+            <span>₹</span>
+            <strong>No transactions found</strong>
+            <p>Try another filter or add a new transaction.</p>
+          </div>
         ) : (
-          <div className="transaction-table">
+          <div className="ledger-entries">
+
             {filteredTransactions.map((transaction) => (
-              <div
-                className="transaction-table-row"
-                key={transaction.id}
-              >
-                <div>
+              <div className="ledger-entry" key={transaction.id}>
+
+                <div className={`ledger-entry-icon ${transaction.type}`}>
+                  {transaction.type === 'income' ? '↗' : '↘'}
+                </div>
+
+                <div className="ledger-entry-details">
                   <strong>{transaction.title}</strong>
                   <span>
                     {transaction.category} · {transaction.date}
                   </span>
                 </div>
 
-                <div className="transaction-actions">
-                  <strong
-                    className={
-                      transaction.type === 'income' ? 'income' : 'expense'
-                    }
-                  >
-                    {transaction.type === 'income' ? '+' : '-'}
-                    {formatCurrency(transaction.amount)}
-                  </strong>
+                <strong className={`ledger-entry-amount ${transaction.type}`}>
+                  {transaction.type === 'income' ? '+' : '-'}
+                  {formatCurrency(transaction.amount)}
+                </strong>
 
+                <div className="ledger-entry-actions">
                   <button
                     type="button"
-                    className="transaction-action-button"
                     onClick={() => handleEdit(transaction)}
                   >
                     Edit
@@ -316,16 +360,19 @@ function Transactions() {
 
                   <button
                     type="button"
-                    className="transaction-action-button delete-action"
+                    className="ledger-delete-button"
                     onClick={() => handleDelete(transaction.id)}
                   >
                     Delete
                   </button>
                 </div>
+
               </div>
             ))}
+
           </div>
         )}
+
       </section>
     </div>
   )

@@ -1,96 +1,147 @@
+
+import { useState } from 'react'
 import { TransactionProvider } from './context/TransactionContext'
-import { act, useState } from 'react'
 import './App.css'
+
 import Transactions from './pages/Transactions'
-import Dashboard from './pages/Dashboard' 
+import Dashboard from './pages/Dashboard'
 import Budgets from './pages/Budgets'
 import SavingsGoals from './pages/SavingsGoals'
 import Insights from './pages/Insights'
 import CanIAfford from './pages/CanIAfford'
 import Settings from './pages/Settings'
 
-const navItems = ['Dashboard', 'Transactions', 'Budgets', 'Savings Goals', 'Insights', 'Can I Afford This?', 'Settings' ]
+const navItems = [
+  { name: 'Dashboard', symbol: '⌂', section: 'OVERVIEW' },
+  { name: 'Transactions', symbol: '↔', section: 'MANAGE MONEY' },
+  { name: 'Budgets', symbol: '▤', section: 'MANAGE MONEY' },
+  { name: 'Savings Goals', symbol: '◎', section: 'MANAGE MONEY' },
+  { name: 'Insights', symbol: '⌁', section: 'ANALYSIS' },
+  { name: 'Can I Afford This?', symbol: '₹', section: 'ANALYSIS' },
+  { name: 'Settings', symbol: '⚙', section: 'PREFERENCES' },
+]
+
+const pageDescriptions = {
+  Dashboard: 'A clear picture of where your money stands.',
+  Transactions: 'Every rupee in and out, in one place.',
+  Budgets: 'Give your spending a plan and keep it on track.',
+  'Savings Goals': 'Small steps today. Bigger goals tomorrow.',
+  Insights: 'Understand your habits, not just your numbers.',
+  'Can I Afford This?': 'Think it through before you spend.',
+  Settings: 'Manage your account preferences.',
+}
 
 function App() {
   const [activeNav, setActiveNav] = useState('Dashboard')
 
+  const renderPage = () => {
+    switch (activeNav) {
+      case 'Dashboard':
+        return <Dashboard />
+      case 'Transactions':
+        return <Transactions />
+      case 'Budgets':
+        return <Budgets />
+      case 'Savings Goals':
+        return <SavingsGoals />
+      case 'Insights':
+        return <Insights />
+      case 'Can I Afford This?':
+        return <CanIAfford />
+      case 'Settings':
+        return <Settings />
+      default:
+        return <Dashboard />
+    }
+  }
+
   return (
     <TransactionProvider>
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-icon">P</div>
-          <span>PaisaPath</span>
-        </div>
+      <div className="app-shell">
+        <aside className="sidebar">
+          <div className="brand">
+            <div className="brand-icon">P</div>
+            <span className="brand-name">PaisaPath</span>
+          </div>
 
-        <div className="nav-label">WORKSPACE</div>
+          <div className="sidebar-divider" />
 
-        <nav className="navigation">
-          {navItems.map((item, index) => (
-            <button
-              key={item}
-              className={`nav-item ${activeNav === item ? 'active' : ''}`}
-              onClick={() => setActiveNav(item)}
-            >
-              <span className="nav-symbol">
-                {['▦', '↔', '◷', '◎', '⌁', '✓', '⚙'][index]}
-              </span>
-              {item}
-            </button>
-          ))}
-        </nav>
+          <nav className="navigation">
+            {['OVERVIEW', 'MANAGE MONEY', 'ANALYSIS', 'PREFERENCES'].map(
+              (section) => {
+                const sectionItems = navItems.filter(
+                  (item) => item.section === section
+                )
 
-        <div className="sidebar-bottom">
-          <div className="demo-tag">DEMO ACCOUNT</div>
-          <div className="profile">
-            <div className="avatar">S</div>
-            <div>
-              <strong>Student User</strong>
-              <span>College account</span>
+                if (sectionItems.length === 0) return null
+
+                return (
+                  <div className="nav-group" key={section}>
+                    <p className="nav-label">{section}</p>
+
+                    {sectionItems.map((item) => (
+                      <button
+                        key={item.name}
+                        className={`nav-item ${
+                          activeNav === item.name ? 'active' : ''
+                        }`}
+                        onClick={() => setActiveNav(item.name)}
+                      >
+                        <span className="nav-symbol">{item.symbol}</span>
+                        <span className="nav-text">{item.name}</span>
+                        {activeNav === item.name && (
+                          <span className="nav-active-dot" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )
+              }
+            )}
+          </nav>
+
+          <div className="sidebar-bottom">
+            <div className="demo-tag">
+              <span className="demo-dot" />
+              DEMO ACCOUNT
+            </div>
+
+            <div className="profile">
+              <div className="avatar">S</div>
+              <div className="profile-details">
+                <strong>Student User</strong>
+                <span>College account</span>
+              </div>
+              <span className="profile-menu">···</span>
             </div>
           </div>
-        </div>
-      </aside>
+        </aside>
 
-      <main className="main-content">
-        <header className="topbar">
-          <div>
-            <p className="eyebrow">STUDENT FINANCE</p>
-            <h1>{activeNav}</h1>
+        <main className="main-content">
+          <header className="topbar">
+            <div className="page-heading">
+              <p className="eyebrow">STUDENT FINANCE</p>
+              <h1>{activeNav}</h1>
+              <p className="page-description">
+                {pageDescriptions[activeNav]}
+              </p>
+            </div>
+
+            <div className="topbar-right">
+              <div className="sample-status">
+                <span className="sample-status-dot" />
+                Sample data
+              </div>
+
+              <div className="top-avatar">S</div>
+            </div>
+          </header>
+
+          <div className="page-content">
+            {renderPage()}
           </div>
-
-          <div className="topbar-right">
-            <span className="demo-label">Sample data</span>
-            <div className="top-avatar">S</div>
-          </div>
-        </header>
-
-        {activeNav === 'Dashboard' ? (
-  <Dashboard />
-) : activeNav === 'Transactions' ? (
-  <Transactions />
-) : activeNav === 'Budgets' ? (
-  <Budgets />
-) : activeNav === 'Savings Goals' ? (
-  <SavingsGoals />
-) : activeNav === 'Insights' ? (
-  <Insights />
-) : activeNav === 'Can I Afford This?' ? (
-  <CanIAfford />
-) : activeNav === 'Settings' ? (
-  <Settings />
-) : (
-  <section className="welcome-section">
-    <div>
-      <h2>Your money, your direction.</h2>
-      <p>{activeNav} is coming soon.</p>
-    </div>
-    <span className="date-label">November 2026</span>
-  </section>
-)}
-
-      </main>
-    </div>
+        </main>
+      </div>
     </TransactionProvider>
   )
 }
