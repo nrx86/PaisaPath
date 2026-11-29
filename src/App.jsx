@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { TransactionProvider } from './context/TransactionContext'
 import './App.css'
 
@@ -10,6 +10,8 @@ import SavingsGoals from './pages/SavingsGoals'
 import Insights from './pages/Insights'
 import CanIAfford from './pages/CanIAfford'
 import Settings from './pages/Settings'
+
+import paisapathLogo from './assets/paisapath-logo.png'
 
 const navItems = [
   { name: 'Dashboard', symbol: '⌂', section: 'OVERVIEW' },
@@ -33,6 +35,26 @@ const pageDescriptions = {
 
 function App() {
   const [activeNav, setActiveNav] = useState('Dashboard')
+
+  const [theme, setTheme] = useState(() => {
+    const savedTheme = localStorage.getItem('paisapath_theme')
+    const initialTheme = savedTheme === 'dark' ? 'dark' : 'light'
+
+    document.documentElement.setAttribute('data-theme', initialTheme)
+
+    return initialTheme
+  })
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+    localStorage.setItem('paisapath_theme', theme)
+  }, [theme])
+
+  const toggleTheme = () => {
+    setTheme((currentTheme) =>
+      currentTheme === 'light' ? 'dark' : 'light'
+    )
+  }
 
   const renderPage = () => {
     switch (activeNav) {
@@ -60,8 +82,11 @@ function App() {
       <div className="app-shell">
         <aside className="sidebar">
           <div className="brand">
-            <div className="brand-icon">P</div>
-            <span className="brand-name">PaisaPath</span>
+            <img
+              src={paisapathLogo}
+              alt="PaisaPath"
+              className="brand-logo"
+            />
           </div>
 
           <div className="sidebar-divider" />
@@ -89,6 +114,7 @@ function App() {
                       >
                         <span className="nav-symbol">{item.symbol}</span>
                         <span className="nav-text">{item.name}</span>
+
                         {activeNav === item.name && (
                           <span className="nav-active-dot" />
                         )}
@@ -128,6 +154,17 @@ function App() {
             </div>
 
             <div className="topbar-right">
+              <button
+                type="button"
+                className="theme-toggle"
+                onClick={toggleTheme}
+                aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+                aria-pressed={theme === 'dark'}
+                title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+              >
+                {theme === 'light' ? '☾' : '☀'}
+              </button>
+
               <div className="sample-status">
                 <span className="sample-status-dot" />
                 Sample data
