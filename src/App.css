@@ -5034,3 +5034,342 @@
     flex-wrap: wrap;
   }
 }
+
+/* ========================================
+   PAISAPATH — DEMO LOGIN PROTOTYPE
+======================================== */
+
+.login-page {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  position: relative;
+  background: var(--background, #F5F2E9);
+  color: var(--text-primary, #252D29);
+}
+
+.login-theme-control {
+  position: absolute;
+  top: 24px;
+  right: 28px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 42px;
+  background: var(--surface, #FFFFFF);
+  border: 1px solid var(--border, rgba(37, 45, 41, 0.1));
+  border-radius: 22px;
+  box-shadow: 0 18px 55px rgba(37, 45, 41, 0.08);
+}
+
+.login-logo {
+  display: block;
+  width: 190px;
+  max-width: 75%;
+  height: auto;
+  margin: 0 auto 34px;
+}
+
+.login-intro {
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.login-intro .eyebrow {
+  color: #4F806B;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+
+.login-intro h1 {
+  font-size: clamp(25px, 5vw, 31px);
+  font-weight: 750;
+  letter-spacing: -1px;
+  margin: 0 0 10px;
+  color: var(--text-primary, #252D29);
+}
+
+.login-intro>p:last-child {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-secondary, #747C76);
+  margin: 0;
+}
+
+/* Prototype notice */
+
+.login-prototype-notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 12px 10px;
+  margin-bottom: 25px;
+  border-radius: 9px;
+  background: rgba(214, 184, 117, 0.17);
+  color: #80672D;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.7px;
+  text-align: center;
+}
+
+.login-prototype-notice .demo-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #D6B875;
+}
+
+/* Login tabs */
+
+.login-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 5px;
+  background: var(--background, #F5F2E9);
+  border-radius: 10px;
+  margin-bottom: 25px;
+}
+
+.login-tabs button {
+  padding: 11px 8px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary, #747C76);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.login-tabs button.active {
+  background: var(--surface, #FFFFFF);
+  color: #4F806B;
+  box-shadow: 0 2px 8px rgba(37, 45, 41, 0.07);
+}
+
+/* Form */
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.login-form label {
+  margin-top: 8px;
+  color: var(--text-primary, #252D29);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.login-form input {
+  width: 100%;
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid var(--border, #E2E5E0);
+  border-radius: 9px;
+  outline: none;
+  background: var(--surface, #FFFFFF);
+  color: var(--text-primary, #252D29);
+  font: inherit;
+  font-size: 13px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.login-form input::placeholder {
+  color: #A0A69F;
+}
+
+.login-form input:focus {
+  border-color: #4F806B;
+  box-shadow: 0 0 0 3px rgba(79, 128, 107, 0.12);
+}
+
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrap input {
+  padding-right: 65px;
+}
+
+.password-visibility {
+  position: absolute;
+  right: 12px;
+  border: none;
+  background: transparent;
+  color: #4F806B;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Validation */
+
+.login-error {
+  margin: 5px 0;
+  color: #C87563;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Submit */
+
+.login-submit {
+  width: 100%;
+  margin-top: 15px;
+  padding: 14px;
+  border: none;
+  border-radius: 9px;
+  background: #4F806B;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.login-submit:hover {
+  background: #3F6C59;
+  transform: translateY(-1px);
+}
+
+.login-submit:active {
+  transform: translateY(0);
+}
+
+/* Prototype explanation */
+
+.login-demo-note {
+  margin: 22px 0 0;
+  color: var(--text-secondary, #747C76);
+  font-size: 11px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+/* Responsive */
+
+@media (max-width: 520px) {
+  .login-page {
+    padding: 65px 16px 25px;
+  }
+
+  .login-card {
+    padding: 30px 22px;
+    border-radius: 17px;
+  }
+
+  .login-logo {
+    width: 165px;
+    margin-bottom: 28px;
+  }
+
+  .login-intro h1 {
+    font-size: 26px;
+  }
+
+  .login-prototype-notice {
+    font-size: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .login-form input,
+  .login-tabs button,
+  .login-submit {
+    transition: none;
+  }
+}
+
+/* ========================================
+   PAISAPATH LOGIN — DARK MODE
+======================================== */
+
+[data-theme="dark"] .login-page {
+  background: #1C2420;
+  color: #F5F2E9;
+}
+
+[data-theme="dark"] .login-card {
+  background: #252D29;
+  border-color: #3A4840;
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.25);
+}
+
+[data-theme="dark"] .login-intro h1 {
+  color: #F5F2E9;
+}
+
+[data-theme="dark"] .login-intro>p:last-child {
+  color: #B5BDB7;
+}
+
+[data-theme="dark"] .login-tabs {
+  background: #1C2420;
+}
+
+[data-theme="dark"] .login-tabs button {
+  color: #B5BDB7;
+}
+
+[data-theme="dark"] .login-tabs button.active {
+  background: #35443B;
+  color: #A5C5B2;
+  box-shadow: none;
+}
+
+[data-theme="dark"] .login-form label {
+  color: #E7ECE8;
+}
+
+[data-theme="dark"] .login-form input {
+  background: #1C2420;
+  border-color: #46554B;
+  color: #F5F2E9;
+}
+
+[data-theme="dark"] .login-form input::placeholder {
+  color: #89958D;
+}
+
+[data-theme="dark"] .login-form input:focus {
+  border-color: #8DB49D;
+  box-shadow: 0 0 0 3px rgba(141, 180, 157, 0.15);
+}
+
+[data-theme="dark"] .password-visibility {
+  color: #A5C5B2;
+}
+
+[data-theme="dark"] .login-demo-note {
+  color: #AAB5AD;
+}
+
+[data-theme="dark"] .login-error {
+  color: #E49A88;
+}
+
+[data-theme="dark"] .login-prototype-notice {
+  background: rgba(214, 184, 117, 0.12);
+  color: #E5CB8F;
+}
+
+[data-theme="dark"] .login-prototype-notice .demo-dot {
+  background: #D6B875;
+}
