@@ -35,6 +35,7 @@ const pageDescriptions = {
 
 function App() {
   const [activeNav, setActiveNav] = useState('Dashboard')
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   const [theme, setTheme] = useState(() => {
     const savedTheme = localStorage.getItem('paisapath_theme')
@@ -50,10 +51,29 @@ function App() {
     localStorage.setItem('paisapath_theme', theme)
   }, [theme])
 
+  useEffect(() => {
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') {
+        setIsMobileMenuOpen(false)
+      }
+    }
+
+    document.addEventListener('keydown', handleEscape)
+
+    return () => {
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [])
+
   const toggleTheme = () => {
     setTheme((currentTheme) =>
       currentTheme === 'light' ? 'dark' : 'light'
     )
+  }
+
+  const handleNavigation = (pageName) => {
+    setActiveNav(pageName)
+    setIsMobileMenuOpen(false)
   }
 
   const renderPage = () => {
@@ -80,7 +100,20 @@ function App() {
   return (
     <TransactionProvider>
       <div className="app-shell">
-        <aside className="sidebar">
+
+        {isMobileMenuOpen && (
+          <button
+            type="button"
+            className="mobile-menu-backdrop"
+            aria-label="Close navigation menu"
+            onClick={() => setIsMobileMenuOpen(false)}
+          />
+        )}
+
+        <aside
+          id="main-navigation"
+          className={`sidebar ${isMobileMenuOpen ? 'mobile-open' : ''}`}
+        >
           <div className="brand">
             <img
               src={paisapathLogo}
@@ -110,7 +143,7 @@ function App() {
                         className={`nav-item ${
                           activeNav === item.name ? 'active' : ''
                         }`}
-                        onClick={() => setActiveNav(item.name)}
+                        onClick={() => handleNavigation(item.name)}
                       >
                         <span className="nav-symbol">{item.symbol}</span>
                         <span className="nav-text">{item.name}</span>
@@ -145,6 +178,20 @@ function App() {
 
         <main className="main-content">
           <header className="topbar">
+
+            <button
+              type="button"
+              className="mobile-menu-toggle"
+              onClick={() => setIsMobileMenuOpen((open) => !open)}
+              aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="main-navigation"
+            >
+              <span />
+              <span />
+              <span />
+            </button>
+
             <div className="page-heading">
               <p className="eyebrow">STUDENT FINANCE</p>
               <h1>{activeNav}</h1>
@@ -172,6 +219,7 @@ function App() {
 
               <div className="top-avatar">S</div>
             </div>
+
           </header>
 
           <div className="page-content">
