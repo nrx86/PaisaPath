@@ -1,15 +1,16 @@
+
 import { useEffect, useState } from 'react'
 import { TransactionProvider } from './context/TransactionContext'
 import './App.css'
-import TransactionDetails from './pages/TransactionDetails'
 
+import TransactionDetails from './pages/TransactionDetails'
 import Transactions from './pages/Transactions'
 import Dashboard from './pages/Dashboard'
 import Budgets from './pages/Budgets'
 import SavingsGoals from './pages/SavingsGoals'
 import Insights from './pages/Insights'
 import CanIAfford from './pages/CanIAfford'
-import Settings from './pages/Settings'
+import Preferences from './pages/Preferences'
 
 import paisapathLogo from './assets/paisapath-logo.png'
 
@@ -20,7 +21,7 @@ const navItems = [
   { name: 'Savings Goals', symbol: '◎', section: 'MANAGE MONEY' },
   { name: 'Insights', symbol: '⌁', section: 'ANALYSIS' },
   { name: 'Can I Afford This?', symbol: '₹', section: 'ANALYSIS' },
-  { name: 'Settings', symbol: '⚙', section: 'PREFERENCES' },
+  { name: 'Preferences', symbol: '⚙', section: 'PREFERENCES' },
 ]
 
 const pageDescriptions = {
@@ -30,10 +31,10 @@ const pageDescriptions = {
   'Savings Goals': 'Small steps today. Bigger goals tomorrow.',
   Insights: 'Understand your habits, not just your numbers.',
   'Can I Afford This?': 'Think it through before you spend.',
-  Settings: 'Manage your account preferences.',
+  Preferences: 'Manage your account preferences.',
 }
 
-// Demo-only login screen. This does not authenticate or create accounts.
+// Temporary demo login. Real authentication will be integrated with Supabase.
 function LoginPage({ onContinue, theme, toggleTheme }) {
   const [activeTab, setActiveTab] = useState('login')
   const [email, setEmail] = useState('')
@@ -63,7 +64,7 @@ function LoginPage({ onContinue, theme, toggleTheme }) {
       return
     }
 
-    // No credentials are stored or sent anywhere.
+    // Demo only: credentials are not stored or transmitted.
     onContinue()
   }
 
@@ -75,6 +76,8 @@ function LoginPage({ onContinue, theme, toggleTheme }) {
           className="theme-toggle"
           onClick={toggleTheme}
           aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+          aria-pressed={theme === 'dark'}
+          title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
         >
           {theme === 'light' ? '☾' : '☀'}
         </button>
@@ -135,6 +138,7 @@ function LoginPage({ onContinue, theme, toggleTheme }) {
           />
 
           <label htmlFor="login-password">Password</label>
+
           <div className="password-input-wrap">
             <input
               id="login-password"
@@ -170,7 +174,11 @@ function LoginPage({ onContinue, theme, toggleTheme }) {
             </>
           )}
 
-          {error && <p className="login-error" role="alert">{error}</p>}
+          {error && (
+            <p className="login-error" role="alert">
+              {error}
+            </p>
+          )}
 
           <button type="submit" className="login-submit">
             {activeTab === 'login' ? 'Continue to Demo' : 'Create Demo Profile'}
@@ -189,28 +197,44 @@ function LoginPage({ onContinue, theme, toggleTheme }) {
 
 function App() {
   const [activeNav, setActiveNav] = useState('Dashboard')
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+
+  // Desktop starts expanded; mobile starts with its drawer closed.
+  const [isSidebarOpen, setIsSidebarOpen] = useState(
+    () => window.innerWidth > 768
+  )
+
   const [showLogin, setShowLogin] = useState(true)
   const [detailPage, setDetailPage] = useState(null)
 
   const [theme, setTheme] = useState(() => {
     const savedTheme = localStorage.getItem('paisapath_theme')
-    const initialTheme = savedTheme === 'dark' ? 'dark' : 'light'
-
-    document.documentElement.setAttribute('data-theme', initialTheme)
-
-    return initialTheme
+    return savedTheme === 'dark' ? 'dark' : 'light'
   })
 
+  // Apply and persist the selected theme globally.
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
     localStorage.setItem('paisapath_theme', theme)
   }, [theme])
 
+  // Keep sidebar behavior correct when crossing the desktop/mobile breakpoint.
+  useEffect(() => {
+    const handleResize = () => {
+      setIsSidebarOpen(window.innerWidth > 768)
+    }
+
+    window.addEventListener('resize', handleResize)
+
+    return () => {
+      window.removeEventListener('resize', handleResize)
+    }
+  }, [])
+
+  // Close the sidebar with Escape.
   useEffect(() => {
     const handleEscape = (event) => {
       if (event.key === 'Escape') {
-        setIsMobileMenuOpen(false)
+        setIsSidebarOpen(false)
       }
     }
 
@@ -221,6 +245,18 @@ function App() {
     }
   }, [])
 
+  // Prevent background scrolling only when the mobile drawer is open.
+  useEffect(() => {
+    if (window.innerWidth > 768 || !isSidebarOpen) return
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [isSidebarOpen])
+
   const toggleTheme = () => {
     setTheme((currentTheme) =>
       currentTheme === 'light' ? 'dark' : 'light'
@@ -228,46 +264,57 @@ function App() {
   }
 
   const handleNavigation = (pageName) => {
-  setActiveNav(pageName)
-  setDetailPage(null)
-  setIsMobileMenuOpen(false)
-}
+    setActiveNav(pageName)
+    setDetailPage(null)
 
-
-const renderPage = () => {
-  if (detailPage) {
-    return (
-      <TransactionDetails
-        type={detailPage.type}
-        category={detailPage.category}
-        onBack={() => setDetailPage(null)}
-      />
-    )
+    // Desktop keeps its expanded/collapsed state.
+    // Mobile closes the drawer after page selection.
+    if (window.innerWidth <= 768) {
+      setIsSidebarOpen(false)
+    }
   }
 
-  switch (activeNav) {
-    case 'Dashboard':
+  const renderPage = () => {
+    if (detailPage) {
       return (
-        <Dashboard
-          onOpenDetails={(details) => setDetailPage(details)}
+        <TransactionDetails
+          type={detailPage.type}
+          category={detailPage.category}
+          onBack={() => setDetailPage(null)}
         />
       )
-    case 'Transactions':
-      return <Transactions />
-    case 'Budgets':
-      return <Budgets />
-    case 'Savings Goals':
-      return <SavingsGoals />
-    case 'Insights':
-      return <Insights />
-    case 'Can I Afford This?':
-      return <CanIAfford />
-    case 'Settings':
-      return <Settings />
-    default:
-      return <Dashboard />
+    }
+
+    switch (activeNav) {
+      case 'Dashboard':
+        return (
+          <Dashboard
+            onOpenDetails={(details) => setDetailPage(details)}
+          />
+        )
+
+      case 'Transactions':
+        return <Transactions />
+
+      case 'Budgets':
+        return <Budgets />
+
+      case 'Savings Goals':
+        return <SavingsGoals />
+
+      case 'Insights':
+        return <Insights />
+
+      case 'Can I Afford This?':
+        return <CanIAfford />
+
+      case 'Preferences':
+        return <Preferences />
+
+      default:
+        return <Dashboard />
+    }
   }
-}
 
   return (
     <TransactionProvider>
@@ -278,20 +325,25 @@ const renderPage = () => {
           toggleTheme={toggleTheme}
         />
       ) : (
-        <div className="app-shell">
-
-          {isMobileMenuOpen && (
+        <div
+          className={`app-shell ${
+            isSidebarOpen ? '' : 'sidebar-collapsed'
+          }`}
+        >
+          {isSidebarOpen && (
             <button
               type="button"
               className="mobile-menu-backdrop"
               aria-label="Close navigation menu"
-              onClick={() => setIsMobileMenuOpen(false)}
+              onClick={() => setIsSidebarOpen(false)}
             />
           )}
 
           <aside
             id="main-navigation"
-            className={`sidebar ${isMobileMenuOpen ? 'mobile-open' : ''}`}
+            className={`sidebar ${
+              isSidebarOpen ? 'mobile-open' : ''
+            }`}
           >
             <div className="brand">
               <img
@@ -303,7 +355,7 @@ const renderPage = () => {
 
             <div className="sidebar-divider" />
 
-            <nav className="navigation">
+            <nav className="navigation" aria-label="Main navigation">
               {['OVERVIEW', 'MANAGE MONEY', 'ANALYSIS', 'PREFERENCES'].map(
                 (section) => {
                   const sectionItems = navItems.filter(
@@ -318,11 +370,15 @@ const renderPage = () => {
 
                       {sectionItems.map((item) => (
                         <button
+                          type="button"
                           key={item.name}
                           className={`nav-item ${
                             activeNav === item.name ? 'active' : ''
                           }`}
                           onClick={() => handleNavigation(item.name)}
+                          aria-current={
+                            activeNav === item.name ? 'page' : undefined
+                          }
                         >
                           <span className="nav-symbol">{item.symbol}</span>
                           <span className="nav-text">{item.name}</span>
@@ -339,6 +395,26 @@ const renderPage = () => {
             </nav>
 
             <div className="sidebar-bottom">
+              <div className="sidebar-theme-control">
+                <div className="sidebar-theme-label">
+                  <span>Appearance</span>
+                  <small>
+                    {theme === 'dark' ? 'Dark mode' : 'Light mode'}
+                  </small>
+                </div>
+
+                <button
+                  type="button"
+                  className="theme-toggle sidebar-theme-toggle"
+                  onClick={toggleTheme}
+                  aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+                  aria-pressed={theme === 'dark'}
+                  title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+                >
+                  {theme === 'light' ? '☾' : '☀'}
+                </button>
+              </div>
+
               <div className="demo-tag">
                 <span className="demo-dot" />
                 DEMO ACCOUNT
@@ -346,10 +422,12 @@ const renderPage = () => {
 
               <div className="profile">
                 <div className="avatar">S</div>
+
                 <div className="profile-details">
                   <strong>Student User</strong>
                   <span>College account</span>
                 </div>
+
                 <span className="profile-menu">···</span>
               </div>
             </div>
@@ -357,13 +435,12 @@ const renderPage = () => {
 
           <main className="main-content">
             <header className="topbar">
-
               <button
                 type="button"
                 className="mobile-menu-toggle"
-                onClick={() => setIsMobileMenuOpen((open) => !open)}
-                aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
-                aria-expanded={isMobileMenuOpen}
+                onClick={() => setIsSidebarOpen((open) => !open)}
+                aria-label={isSidebarOpen ? 'Close menu' : 'Open menu'}
+                aria-expanded={isSidebarOpen}
                 aria-controls="main-navigation"
               >
                 <span />
@@ -380,17 +457,6 @@ const renderPage = () => {
               </div>
 
               <div className="topbar-right">
-                <button
-                  type="button"
-                  className="theme-toggle"
-                  onClick={toggleTheme}
-                  aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-                  aria-pressed={theme === 'dark'}
-                  title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-                >
-                  {theme === 'light' ? '☾' : '☀'}
-                </button>
-
                 <div className="sample-status">
                   <span className="sample-status-dot" />
                   Sample data
@@ -398,7 +464,6 @@ const renderPage = () => {
 
                 <div className="top-avatar">S</div>
               </div>
-
             </header>
 
             <div className="page-content">
