@@ -1,67 +1,70 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-/* =====================================
-   PAISAPATH — BRAND & THEME VARIABLES
-   ===================================== */
-
 :root {
   color-scheme: light;
 
-  /* Brand colours — locked */
+  /* Brand */
   --color-primary: #4F806B;
   --color-highlight: #D6B875;
   --color-danger: #C87563;
 
   /* Light theme */
-  --color-card: #FFFFFF;
-  --color-text: #252D29;
   --color-background: #F5F2E9;
-  --color-border: #E8E4DA;
-
-  /* Surfaces */
+  --color-card: #FFFFFF;
   --color-surface: #FFFFFF;
   --color-surface-secondary: #EFEBE1;
+  --color-text: #252D29;
+  --color-text-muted: #68736C;
+  --color-border: #E8E4DA;
+  --color-input: #FFFFFF;
+  --color-hover: #EDF3EF;
 
   /* Typography */
   --font-primary: 'Inter', sans-serif;
+  --font-weight-body: 400;
+  --font-weight-label: 500;
+  --font-weight-heading: 700;
+  --font-weight-display: 800;
+  --body-line-height: 1.65;
+  --heading-letter-spacing: -0.65px;
 
-  /* Shadows */
+  /* Effects */
   --shadow-card: 0 2px 10px rgba(37, 45, 41, 0.04);
+  --theme-transition: background-color 220ms ease,
+    color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
 
   /* Layout */
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --page-padding: 28px;
-
-  /* Theme transition */
-  --theme-transition: background-color 220ms ease,
-    color 220ms ease,
-    border-color 220ms ease,
-    box-shadow 220ms ease;
 }
-
-/* =====================================
-   DARK THEME
-   ===================================== */
 
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --color-card: #303B35;
+  --color-background: #202923;
+  --color-card: #2B3730;
+  --color-surface: #2B3730;
+  --color-surface-secondary: #35443B;
   --color-text: #F5F2E9;
-  --color-background: #252D29;
-  --color-border: #46534B;
+  --color-text-muted: #C0CAC2;
+  --color-border: #46564C;
+  --color-input: #26322B;
+  --color-hover: #35483D;
 
-  --color-surface: #303B35;
-  --color-surface-secondary: #35423B;
+  /* Dark typography */
+  --font-weight-body: 400;
+  --font-weight-label: 500;
+  --font-weight-heading: 650;
+  --font-weight-display: 750;
+  --body-line-height: 1.7;
+  --heading-letter-spacing: -0.35px;
 
-  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.16);
+  --shadow-card: 0 3px 14px rgba(0, 0, 0, 0.16);
 }
-
-/* =====================================
-   GLOBAL STYLES
-   ===================================== */
 
 * {
   box-sizing: border-box;
@@ -77,6 +80,8 @@ body {
   background: var(--color-background);
   color: var(--color-text);
   font-family: var(--font-primary);
+  font-weight: var(--font-weight-body);
+  line-height: var(--body-line-height);
   -webkit-font-smoothing: antialiased;
   transition: var(--theme-transition);
 }
@@ -101,7 +106,14 @@ img {
   max-width: 100%;
 }
 
-/* Theme transitions for main application surfaces */
+h1,
+h2,
+h3,
+h4 {
+  color: var(--color-text);
+  font-weight: var(--font-weight-heading);
+  letter-spacing: var(--heading-letter-spacing);
+}
 
 .app-shell,
 .sidebar,
@@ -119,8 +131,6 @@ img {
   }
 }
 
-/* Accessibility: respect reduced-motion preferences */
-
 @media (prefers-reduced-motion: reduce) {
 
   *,
@@ -131,58 +141,4 @@ img {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
-}
-/* =====================================
-   PAISAPATH — DARK MODE SIDEBAR
-   ===================================== */
-
-[data-theme='dark'] .sidebar {
-  background: var(--color-surface);
-  color: var(--color-text);
-  border-color: var(--color-border);
-}
-
-[data-theme='dark'] .sidebar-divider {
-  background: var(--color-border);
-}
-
-[data-theme='dark'] .nav-label {
-  color: #A9C4B5;
-}
-
-[data-theme='dark'] .nav-item {
-  color: var(--color-text);
-}
-
-[data-theme='dark'] .nav-item:hover {
-  background: var(--color-surface-secondary);
-}
-
-[data-theme='dark'] .nav-item.active {
-  background: rgba(79, 128, 107, 0.25);
-  color: #D6B875;
-}
-
-[data-theme='dark'] .nav-symbol {
-  color: #A9C4B5;
-}
-
-[data-theme='dark'] .nav-active-dot {
-  background: var(--color-highlight);
-}
-
-[data-theme='dark'] .demo-tag {
-  background: var(--color-surface-secondary);
-  color: var(--color-text);
-  border-color: var(--color-border);
-}
-
-[data-theme='dark'] .profile {
-  border-color: var(--color-border);
-}
-
-[data-theme='dark'] .profile-details strong,
-[data-theme='dark'] .profile-details span,
-[data-theme='dark'] .profile-menu {
-  color: var(--color-text);
 }

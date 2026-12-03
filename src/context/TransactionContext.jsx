@@ -5,7 +5,6 @@ import { initialTransactions } from '../data/demoData'
 const TransactionContext = createContext(null)
 
 export function TransactionProvider({ children }) {
-  // Shared transaction state
   const [transactions, setTransactions] = useState(() => {
     try {
       const saved = localStorage.getItem('paisapath_transactions')
@@ -15,7 +14,6 @@ export function TransactionProvider({ children }) {
     }
   })
 
-  // Shared opening balance
   const [openingBalance, setOpeningBalance] = useState(() => {
     try {
       const saved = localStorage.getItem('paisapath_opening_balance')
@@ -25,7 +23,6 @@ export function TransactionProvider({ children }) {
     }
   })
 
-  // Persist transactions
   useEffect(() => {
     localStorage.setItem(
       'paisapath_transactions',
@@ -33,7 +30,6 @@ export function TransactionProvider({ children }) {
     )
   }, [transactions])
 
-  // Persist opening balance
   useEffect(() => {
     localStorage.setItem(
       'paisapath_opening_balance',
@@ -41,7 +37,6 @@ export function TransactionProvider({ children }) {
     )
   }, [openingBalance])
 
-  // Add a new transaction
   const addTransaction = (transaction) => {
     const newTransaction = {
       ...transaction,
@@ -54,7 +49,6 @@ export function TransactionProvider({ children }) {
     ])
   }
 
-  // Update an existing transaction
   const updateTransaction = (id, updatedData) => {
     setTransactions((previous) =>
       previous.map((item) =>
@@ -65,7 +59,6 @@ export function TransactionProvider({ children }) {
     )
   }
 
-  // Delete a transaction
   const deleteTransaction = (id) => {
     setTransactions((previous) =>
       previous.filter((item) => item.id !== id)

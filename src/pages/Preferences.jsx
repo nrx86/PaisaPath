@@ -2,33 +2,43 @@
 import { useEffect, useState } from 'react'
 import { useTransactions } from '../context/TransactionContext'
 
-function Settings() {
+function Preferences() {
   const { openingBalance, setOpeningBalance } = useTransactions()
 
-  const [amount, setAmount] = useState(String(openingBalance))
+  const currentBalance = Number(openingBalance ?? 0)
+
+  const [amount, setAmount] = useState(String(currentBalance))
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('')
 
   useEffect(() => {
-    setAmount(String(openingBalance))
-  }, [openingBalance])
+    setAmount(String(currentBalance))
+  }, [currentBalance])
 
   const formatCurrency = (value) =>
     `₹${Number(value).toLocaleString('en-IN', {
+      minimumFractionDigits: 0,
       maximumFractionDigits: 2,
     })}`
 
   const handleSubmit = (event) => {
     event.preventDefault()
 
-    const value = Number(amount)
+    const trimmedAmount = amount.trim()
+    const value = Number(trimmedAmount)
 
     if (
-      amount.trim() === '' ||
+      trimmedAmount === '' ||
       !Number.isFinite(value) ||
       value < 0
     ) {
-      setMessage('Enter a valid non-negative amount.')
+      setMessage('Please enter a valid non-negative amount.')
+      setMessageType('error')
+      return
+    }
+
+    if (typeof setOpeningBalance !== 'function') {
+      setMessage('Unable to update balance. Please check your app configuration.')
       setMessageType('error')
       return
     }
@@ -38,21 +48,31 @@ function Settings() {
     setMessageType('success')
   }
 
+  const handleAmountChange = (event) => {
+    setAmount(event.target.value)
+    setMessage('')
+    setMessageType('')
+  }
+
   return (
     <div className="settings-page redesigned-settings">
 
-      {/* Introduction */}
+      {/* Page Introduction */}
       <section className="settings-intro">
         <div>
-          <span className="section-kicker">YOUR FINANCIAL FOUNDATION</span>
+          <span className="section-kicker">
+            YOUR FINANCIAL FOUNDATION
+          </span>
+
           <h2>Start with what you have.</h2>
+
           <p>
             Set the balance you had before beginning your PaisaPath journey.
           </p>
         </div>
       </section>
 
-      {/* Opening balance overview */}
+      {/* Current Opening Balance */}
       <section className="settings-balance-hero">
         <div className="settings-balance-label">
           <span>YOUR STARTING POINT</span>
@@ -62,7 +82,7 @@ function Settings() {
         <div className="settings-balance-content">
           <div>
             <p>CURRENT OPENING BALANCE</p>
-            <h2>{formatCurrency(openingBalance)}</h2>
+            <h2>{formatCurrency(currentBalance)}</h2>
           </div>
 
           <span className="settings-balance-symbol">₹</span>
@@ -74,13 +94,16 @@ function Settings() {
         </p>
       </section>
 
-      {/* Balance editor */}
+      {/* Balance Editor */}
       <section className="settings-editor">
-
         <div className="settings-editor-heading">
           <div>
-            <span className="section-kicker">BALANCE MANAGEMENT</span>
+            <span className="section-kicker">
+              BALANCE MANAGEMENT
+            </span>
+
             <h3>Update your starting balance</h3>
+
             <p>
               Enter the money you already had when you started tracking
               your finances.
@@ -88,20 +111,20 @@ function Settings() {
           </div>
         </div>
 
-        <form className="settings-balance-form" onSubmit={handleSubmit}>
-
-          <label>
+        <form
+          className="settings-balance-form"
+          onSubmit={handleSubmit}
+        >
+          <label htmlFor="opening-balance">
             Opening balance (₹)
+
             <input
+              id="opening-balance"
               type="number"
               min="0"
               step="0.01"
               value={amount}
-              onChange={(event) => {
-                setAmount(event.target.value)
-                setMessage('')
-                setMessageType('')
-              }}
+              onChange={handleAmountChange}
               placeholder="Enter opening balance"
               required
             />
@@ -110,7 +133,10 @@ function Settings() {
           <div className="settings-form-footer">
             <span>Enter a non-negative amount.</span>
 
-            <button type="submit" className="settings-save-button">
+            <button
+              type="submit"
+              className="settings-save-button"
+            >
               Save changes <span>→</span>
             </button>
           </div>
@@ -123,15 +149,16 @@ function Settings() {
               {message}
             </p>
           )}
-
         </form>
       </section>
 
       {/* Information */}
       <section className="settings-information">
         <span>i</span>
+
         <div>
           <strong>How your opening balance works</strong>
+
           <p>
             PaisaPath calculates your recorded balance using your opening
             balance, logged income and logged expenses. Updating this value
@@ -145,4 +172,4 @@ function Settings() {
   )
 }
 
-export default Settings
+export default Preferences
