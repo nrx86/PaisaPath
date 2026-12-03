@@ -369,24 +369,40 @@ function App() {
                       <p className="nav-label">{section}</p>
 
                       {sectionItems.map((item) => (
-                        <button
-                          type="button"
-                          key={item.name}
-                          className={`nav-item ${
-                            activeNav === item.name ? 'active' : ''
-                          }`}
-                          onClick={() => handleNavigation(item.name)}
-                          aria-current={
-                            activeNav === item.name ? 'page' : undefined
-                          }
-                        >
-                          <span className="nav-symbol">{item.symbol}</span>
-                          <span className="nav-text">{item.name}</span>
+                        
+<button
+  type="button"
+  key={item.name}
+  className={`nav-item ${
+    activeNav === item.name ? 'active' : ''
+  } ${
+    item.name === 'Can I Afford This?' ? 'nav-item-featured' : ''
+  }`}
+  onClick={() => handleNavigation(item.name)}
+  aria-current={
+    activeNav === item.name ? 'page' : undefined
+  }
+>
+  <span className="nav-symbol">{item.symbol}</span>
 
-                          {activeNav === item.name && (
-                            <span className="nav-active-dot" />
-                          )}
-                        </button>
+  <span className="nav-text">
+    {item.name}
+    {item.name === 'Can I Afford This?' && (
+      <small className="nav-featured-subtitle">
+        Decision Studio
+      </small>
+    )}
+  </span>
+
+  {item.name === 'Can I Afford This?' && (
+    <span className="nav-featured-tag">✦</span>
+  )}
+
+  {activeNav === item.name && (
+    <span className="nav-active-dot" />
+  )}
+</button>
+
                       ))}
                     </div>
                   )
