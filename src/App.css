@@ -7452,3 +7452,266 @@ button.dashboard-stat {
     animation: none !important;
   }
 }
+
+/* =========================================================
+   DECISION STUDIO — SAVINGS GOALS INTEGRATION
+   ========================================================= */
+
+.studio-savings-overview {
+  margin-bottom: 22px;
+}
+
+.studio-savings-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.studio-savings-stats>div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 15px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface-secondary);
+}
+
+.studio-savings-stats span,
+.studio-savings-progress-heading span {
+  color: var(--color-text-muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.studio-savings-stats strong {
+  color: var(--color-text);
+  font-size: clamp(15px, 2vw, 21px);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.studio-savings-progress {
+  margin-top: 22px;
+}
+
+.studio-savings-progress-heading,
+.studio-savings-goal-heading,
+.studio-savings-goal-amounts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.studio-savings-progress-heading {
+  margin-bottom: 10px;
+}
+
+.studio-savings-progress-heading strong,
+.studio-savings-goal-heading span {
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.studio-savings-progress-track {
+  width: 100%;
+  height: 9px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--color-surface-secondary);
+}
+
+.studio-savings-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary);
+  transition: width 250ms ease;
+}
+
+.studio-savings-goals-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 24px;
+}
+
+.studio-savings-goal {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.studio-savings-goal-heading strong {
+  color: var(--color-text);
+  font-size: 12px;
+}
+
+.studio-savings-goal-amounts {
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
+
+.studio-savings-empty {
+  margin-top: 18px;
+  padding: 20px;
+  border: 1px dashed var(--color-border);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.studio-savings-empty h3 {
+  margin: 0 0 7px;
+  font-size: 14px;
+}
+
+.studio-savings-empty p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+  .studio-savings-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .studio-savings-overview {
+    padding: 19px;
+  }
+
+  .studio-savings-stats {
+    gap: 9px;
+  }
+
+  .studio-savings-stats>div {
+    padding: 12px;
+  }
+
+  .studio-savings-goal-amounts {
+    font-size: 9px;
+  }
+}
+
+/* UPCOMING COMMITMENTS */
+
+.studio-upcoming-card {
+  margin-bottom: 22px;
+}
+
+.studio-commitment-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 22px 0;
+}
+
+.studio-commitment-stats>div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 15px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface-secondary);
+}
+
+.studio-commitment-stats span {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.studio-commitment-stats strong {
+  color: var(--color-text);
+  font-size: 19px;
+}
+
+.studio-commitment-form {
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+}
+
+.studio-commitment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.studio-commitment-item {
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.studio-commitment-item-top,
+.studio-commitment-item-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.studio-commitment-item-top>div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.studio-commitment-item-top span,
+.studio-commitment-item-bottom>span {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.studio-commitment-item-top strong {
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.studio-commitment-item-bottom {
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.studio-commitment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.studio-commitment-actions button {
+  padding: 7px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-secondary);
+  color: var(--color-text);
+  cursor: pointer;
+  font-size: 10px;
+}
+
+.studio-commitment-actions button:hover {
+  border-color: var(--color-primary);
+}
+
+@media (max-width: 600px) {
+  .studio-commitment-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .studio-commitment-item-top,
+  .studio-commitment-item-bottom {
+    align-items: flex-start;
+  }
+
+  .studio-commitment-item-bottom {
+    flex-direction: column;
+  }
+}

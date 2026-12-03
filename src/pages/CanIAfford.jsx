@@ -1,5 +1,4 @@
-
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTransactions } from '../context/TransactionContext'
 
 const categories = [
@@ -33,18 +32,58 @@ function getCurrentMonth() {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
 }
 
+function getToday() {
+  const date = new Date()
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
+}
+
+function getCommitmentStatus(dueDate) {
+  const today = new Date(`${getToday()}T00:00:00`)
+  const due = new Date(`${dueDate}T00:00:00`)
+  const difference = Math.round((due - today) / (1000 * 60 * 60 * 24))
+
+  if (Number.isNaN(difference)) return 'Date unavailable'
+  if (difference < 0) return 'Overdue'
+  if (difference === 0) return 'Due today'
+  if (difference <= 7) return 'Due soon'
+  return 'Upcoming'
+}
+
+function advanceMonthlyDate(dateString) {
+  const [year, month, day] = dateString.split('-').map(Number)
+  const nextMonth = new Date(year, month, 1)
+  const lastDay = new Date(
+    nextMonth.getFullYear(),
+    nextMonth.getMonth() + 1,
+    0,
+  ).getDate()
+  const nextDay = Math.min(day, lastDay)
+
+  return [
+    nextMonth.getFullYear(),
+    String(nextMonth.getMonth() + 1).padStart(2, '0'),
+    String(nextDay).padStart(2, '0'),
+  ].join('-')
+}
+
 function assessPurchase({
   balance,
   essentials,
   savings,
+  commitments,
   price,
   categoryBudget,
   categorySpent,
   hasBudget,
   recurring,
 }) {
-  const available = balance - essentials - savings
+  const available = balance - essentials - savings - commitments
   const remaining = available - price
+
   const budgetRemaining = hasBudget
     ? categoryBudget - categorySpent
     : null
@@ -58,18 +97,23 @@ function assessPurchase({
     price > Math.max(0, budgetRemaining)
   ) {
     status = 'WAIT'
-  }
-
-  if (recurring && status === 'AFFORDABLE') {
+  } else if (recurring) {
     status = 'REVIEW'
   }
+
+  const monthlyCost = recurring ? price : 0
+  const threeMonthCommitment = monthlyCost * 3
+  const futureCommitment = recurring ? monthlyCost * 2 : 0
 
   return {
     status,
     available,
     remaining,
+    commitments,
     budgetRemaining,
-    monthlyCost: recurring ? price : 0,
+    monthlyCost,
+    threeMonthCommitment,
+    futureCommitment,
   }
 }
 
@@ -139,7 +183,7 @@ function getAssistantReply(question, result, formData) {
 }
 
 function CanIAfford() {
-  const { transactions = [], openingBalance = 0 } = useTransactions()
+  const { transactions = [], openingBalance = 0, addTransaction } = useTransactions()
 
   const currentMonth = getCurrentMonth()
 
@@ -153,16 +197,67 @@ function CanIAfford() {
     [],
   )
 
+  const [commitments, setCommitments] = useState(() => {
+    const saved = readLocalStorage('paisapath_commitments', [])
+    return Array.isArray(saved) ? saved : []
+  })
+
+  const [commitmentForm, setCommitmentForm] = useState({
+    title: '',
+    amount: '',
+    category: 'Education',
+    dueDate: getToday(),
+    frequency: 'once',
+  })
+
+  const [editingCommitmentId, setEditingCommitmentId] = useState(null)
+
+  useEffect(() => {
+    localStorage.setItem('paisapath_commitments', JSON.stringify(commitments))
+  }, [commitments])
+
   const monthlyBudgets = budgets[currentMonth] || {}
 
   const recordedBalance = useMemo(() => {
     return transactions.reduce((balance, item) => {
       const amount = Number(item.amount) || 0
-      return balance + (
-        item.type === 'income' ? amount : -amount
-      )
+
+      if (item.type === 'income') {
+        return balance + amount
+      }
+
+      if (item.type === 'expense') {
+        return balance - amount
+      }
+
+      return balance
     }, Number(openingBalance) || 0)
   }, [transactions, openingBalance])
+
+  const outstandingCommitments = useMemo(
+    () => commitments.filter((item) => item.status === 'unpaid'),
+    [commitments],
+  )
+
+  const totalOutstanding = useMemo(
+    () => outstandingCommitments.reduce(
+      (total, item) => total + (Number(item.amount) || 0),
+      0,
+    ),
+    [outstandingCommitments],
+  )
+
+  const dueThisWeek = useMemo(() => {
+    const today = new Date(`${getToday()}T00:00:00`)
+
+    return outstandingCommitments
+      .filter((item) => {
+        const due = new Date(`${item.dueDate}T00:00:00`)
+        const difference = Math.round((due - today) / (1000 * 60 * 60 * 24))
+        return difference >= 0 && difference <= 7
+      })
+      .reduce((total, item) => total + (Number(item.amount) || 0), 0)
+  }, [outstandingCommitments])
 
   const categorySpending = useMemo(() => {
     return transactions
@@ -180,11 +275,33 @@ function CanIAfford() {
       }, {})
   }, [transactions, currentMonth])
 
-  const savedGoalsAmount = useMemo(() => {
-    return savingsGoals.reduce(
+  const savingsSummary = useMemo(() => {
+    const goals = Array.isArray(savingsGoals) ? savingsGoals : []
+
+    const totalSaved = goals.reduce(
       (total, goal) => total + (Number(goal.saved) || 0),
-      0,
+      0
     )
+
+    const totalTarget = goals.reduce(
+      (total, goal) => total + (Number(goal.target) || 0),
+      0
+    )
+
+    const remainingTarget = Math.max(totalTarget - totalSaved, 0)
+
+    const progress = totalTarget > 0
+      ? Math.min((totalSaved / totalTarget) * 100, 100)
+      : 0
+
+    return {
+      totalSaved,
+      totalTarget,
+      remainingTarget,
+      progress,
+      goalCount: goals.length,
+      goals,
+    }
   }, [savingsGoals])
 
   const [formData, setFormData] = useState({
@@ -217,6 +334,107 @@ function CanIAfford() {
     : 0
 
   const categorySpent = categorySpending[formData.category] || 0
+
+  const resetCommitmentForm = () => {
+    setCommitmentForm({
+      title: '',
+      amount: '',
+      category: 'Education',
+      dueDate: getToday(),
+      frequency: 'once',
+    })
+    setEditingCommitmentId(null)
+  }
+
+  const handleCommitmentChange = (event) => {
+    const { name, value } = event.target
+    setCommitmentForm((previous) => ({ ...previous, [name]: value }))
+  }
+
+  const saveCommitment = (event) => {
+    event.preventDefault()
+    const amount = Number(commitmentForm.amount)
+
+    if (
+      !commitmentForm.title.trim() ||
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      !commitmentForm.dueDate
+    ) return
+
+    if (editingCommitmentId !== null) {
+      setCommitments((previous) => previous.map((item) =>
+        item.id === editingCommitmentId
+          ? { ...item, ...commitmentForm, title: commitmentForm.title.trim(), amount }
+          : item
+      ))
+    } else {
+      setCommitments((previous) => [
+        ...previous,
+        {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          ...commitmentForm,
+          title: commitmentForm.title.trim(),
+          amount,
+          status: 'unpaid',
+        },
+      ])
+    }
+
+    resetCommitmentForm()
+    setResult(null)
+  }
+
+  const editCommitment = (item) => {
+    setCommitmentForm({
+      title: item.title,
+      amount: String(item.amount),
+      category: item.category,
+      dueDate: item.dueDate,
+      frequency: item.frequency,
+    })
+    setEditingCommitmentId(item.id)
+    document.getElementById('studio-commitment-form')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    })
+  }
+
+  const deleteCommitment = (id) => {
+    setCommitments((previous) => previous.filter((item) => item.id !== id))
+    if (editingCommitmentId === id) resetCommitmentForm()
+    setResult(null)
+  }
+
+  const markCommitmentPaid = (id, recordExpense) => {
+    const item = commitments.find((commitment) => commitment.id === id)
+    if (!item || item.status !== 'unpaid') return
+
+    if (recordExpense) {
+      addTransaction({
+        title: item.title,
+        category: item.category,
+        amount: Number(item.amount),
+        type: 'expense',
+        date: getToday(),
+      })
+    }
+
+    setCommitments((previous) => previous.map((commitment) => {
+      if (commitment.id !== id) return commitment
+
+      if (commitment.frequency === 'monthly') {
+        return {
+          ...commitment,
+          dueDate: advanceMonthlyDate(commitment.dueDate),
+        }
+      }
+
+      return { ...commitment, status: 'paid' }
+    }))
+
+    setResult(null)
+  }
 
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target
@@ -254,6 +472,7 @@ function CanIAfford() {
       balance: recordedBalance,
       essentials: Number(formData.essentialExpenses),
       savings: Number(formData.savingsCommitments),
+      commitments: totalOutstanding,
       price: Number(formData.price),
       categoryBudget,
       categorySpent,
@@ -265,8 +484,22 @@ function CanIAfford() {
     setScenarioPrice(Number(formData.price))
   }
 
-  const scenarioRemaining = result
-    ? result.available - scenarioPrice
+  const scenarioAssessment = result
+    ? assessPurchase({
+        balance: recordedBalance,
+        essentials: Number(formData.essentialExpenses),
+        savings: Number(formData.savingsCommitments),
+        commitments: totalOutstanding,
+        price: scenarioPrice,
+        categoryBudget,
+        categorySpent,
+        hasBudget,
+        recurring: formData.recurring,
+      })
+    : null
+
+  const scenarioRemaining = scenarioAssessment
+    ? scenarioAssessment.remaining
     : 0
 
   const statusConfig = {
@@ -318,7 +551,9 @@ function CanIAfford() {
     setChatOpen(true)
   }
 
-  const status = result ? statusConfig[result.status] : null
+  const status = scenarioAssessment
+    ? statusConfig[scenarioAssessment.status]
+    : null
 
   return (
     <main className="decision-studio">
@@ -351,12 +586,17 @@ function CanIAfford() {
 
         <div className="studio-financial-stat">
           <span>Saved towards goals</span>
-          <strong>{money(savedGoalsAmount)}</strong>
+          <strong>{money(savingsSummary.totalSaved)}</strong>
         </div>
 
         <div className="studio-financial-stat">
           <span>Monthly budgets</span>
           <strong>{Object.keys(monthlyBudgets).length}</strong>
+        </div>
+
+        <div className="studio-financial-stat">
+          <span>Unpaid commitments</span>
+          <strong>{money(totalOutstanding)}</strong>
         </div>
       </section>
 
@@ -364,8 +604,278 @@ function CanIAfford() {
         Your recorded balance is calculated from your opening balance and
         logged transactions. It may differ from your actual bank balance.
         Savings goal balances are shown separately and are not automatically
-        deducted from your available amount.
+        deducted. Unpaid commitments are reserved before a purchase is assessed.
       </div>
+
+      <section className="studio-card studio-savings-overview">
+        <div className="studio-card-heading">
+          <div>
+            <span className="studio-step">YOUR FINANCIAL PRIORITIES</span>
+            <h2>Savings goals</h2>
+            <p>
+              Track your progress without deducting it again
+              from your recorded balance.
+            </p>
+          </div>
+          <span className="studio-heading-icon">↗</span>
+        </div>
+
+        {savingsSummary.goalCount === 0 ? (
+          <div className="studio-savings-empty">
+            <h3>No savings goals yet</h3>
+            <p>
+              Create a goal in Savings Goals to see your progress here.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="studio-savings-stats">
+              <div>
+                <span>Total saved</span>
+                <strong>{money(savingsSummary.totalSaved)}</strong>
+              </div>
+              <div>
+                <span>Total target</span>
+                <strong>{money(savingsSummary.totalTarget)}</strong>
+              </div>
+              <div>
+                <span>Remaining target</span>
+                <strong>{money(savingsSummary.remainingTarget)}</strong>
+              </div>
+              <div>
+                <span>Goals</span>
+                <strong>{savingsSummary.goalCount}</strong>
+              </div>
+            </div>
+
+            <div className="studio-savings-progress">
+              <div className="studio-savings-progress-heading">
+                <span>Overall progress</span>
+                <strong>{savingsSummary.progress.toFixed(1)}%</strong>
+              </div>
+
+              <div
+                className="studio-savings-progress-track"
+                role="progressbar"
+                aria-valuenow={savingsSummary.progress}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Overall savings goal progress"
+              >
+                <div
+                  className="studio-savings-progress-fill"
+                  style={{ width: `${savingsSummary.progress}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="studio-savings-goals-list">
+              {savingsSummary.goals.map((goal) => {
+                const saved = Number(goal.saved) || 0
+                const target = Number(goal.target) || 0
+                const progress = target > 0
+                  ? Math.min((saved / target) * 100, 100)
+                  : 0
+
+                return (
+                  <div
+                    className="studio-savings-goal"
+                    key={goal.id}
+                  >
+                    <div className="studio-savings-goal-heading">
+                      <strong>{goal.title}</strong>
+                      <span>{progress.toFixed(1)}%</span>
+                    </div>
+
+                    <div className="studio-savings-progress-track">
+                      <div
+                        className="studio-savings-progress-fill"
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
+
+                    <div className="studio-savings-goal-amounts">
+                      <span>{money(saved)} saved</span>
+                      <span>Target: {money(target)}</span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </>
+        )}
+      </section>
+
+      <section className="studio-card studio-upcoming-card">
+        <div className="studio-card-heading">
+          <div>
+            <span className="studio-step">YOUR FINANCIAL OBLIGATIONS</span>
+            <h2>Upcoming commitments</h2>
+            <p>Keep track of money you've already promised to spend.</p>
+          </div>
+          <span className="studio-heading-icon">↗</span>
+        </div>
+
+        <div className="studio-commitment-stats">
+          <div>
+            <span>Outstanding</span>
+            <strong>{money(totalOutstanding)}</strong>
+          </div>
+          <div>
+            <span>Due within 7 days</span>
+            <strong>{money(dueThisWeek)}</strong>
+          </div>
+          <div>
+            <span>Unpaid items</span>
+            <strong>{outstandingCommitments.length}</strong>
+          </div>
+        </div>
+
+        <form
+          id="studio-commitment-form"
+          className="studio-form studio-commitment-form"
+          onSubmit={saveCommitment}
+        >
+          <label className="studio-field studio-field-wide">
+            <span>Commitment name</span>
+            <input
+              name="title"
+              value={commitmentForm.title}
+              onChange={handleCommitmentChange}
+              placeholder="e.g. Hostel fee"
+              required
+            />
+          </label>
+
+          <div className="studio-field-row">
+            <label className="studio-field">
+              <span>Amount (₹)</span>
+              <input
+                name="amount"
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={commitmentForm.amount}
+                onChange={handleCommitmentChange}
+                placeholder="0.00"
+                required
+              />
+            </label>
+
+            <label className="studio-field">
+              <span>Category</span>
+              <select
+                name="category"
+                value={commitmentForm.category}
+                onChange={handleCommitmentChange}
+              >
+                {categories.map((category) => (
+                  <option key={category} value={category}>{category}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="studio-field-row">
+            <label className="studio-field">
+              <span>Due date</span>
+              <input
+                name="dueDate"
+                type="date"
+                value={commitmentForm.dueDate}
+                onChange={handleCommitmentChange}
+                required
+              />
+              <small>Past dates are allowed for overdue bills.</small>
+            </label>
+
+            <label className="studio-field">
+              <span>Frequency</span>
+              <select
+                name="frequency"
+                value={commitmentForm.frequency}
+                onChange={handleCommitmentChange}
+              >
+                <option value="once">One-time</option>
+                <option value="monthly">Monthly</option>
+              </select>
+            </label>
+          </div>
+
+          <button type="submit" className="studio-evaluate-button">
+            {editingCommitmentId !== null ? 'Update commitment' : 'Add commitment'}
+            <span>→</span>
+          </button>
+
+          {editingCommitmentId !== null && (
+            <button type="button" onClick={resetCommitmentForm}>
+              Cancel editing
+            </button>
+          )}
+        </form>
+
+        <div className="studio-commitment-list">
+          {commitments.length === 0 ? (
+            <p>No commitments added yet. Add a bill or payment above.</p>
+          ) : (
+            commitments.map((item) => {
+              const status = item.status === 'paid'
+                ? 'Paid'
+                : getCommitmentStatus(item.dueDate)
+
+              return (
+                <article className="studio-commitment-item" key={item.id}>
+                  <div className="studio-commitment-item-top">
+                    <div>
+                      <strong>{item.title}</strong>
+                      <span>
+                        {item.category} · {item.frequency === 'monthly' ? 'Monthly' : 'One-time'}
+                      </span>
+                    </div>
+                    <strong>{money(item.amount)}</strong>
+                  </div>
+
+                  <div className="studio-commitment-item-bottom">
+                    <span>
+                      {item.status === 'paid'
+                        ? 'Paid'
+                        : `${status} · ${item.dueDate}`}
+                    </span>
+
+                    <div className="studio-commitment-actions">
+                      {item.status === 'unpaid' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => markCommitmentPaid(item.id, true)}
+                          >
+                            Paid + record
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => markCommitmentPaid(item.id, false)}
+                          >
+                            Already recorded
+                          </button>
+
+                          <button type="button" onClick={() => editCommitment(item)}>
+                            Edit
+                          </button>
+                        </>
+                      )}
+
+                      <button type="button" onClick={() => deleteCommitment(item.id)}>
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              )
+            })
+          )}
+        </div>
+      </section>
 
       <section className="studio-workspace">
 
@@ -467,7 +977,10 @@ function CanIAfford() {
                     value={formData.savingsCommitments}
                     onChange={handleChange}
                   />
-                  <small>Money you intend to set aside.</small>
+                  <small>
+                    Extra money you still plan to set aside for this decision.
+                    Existing goal progress is shown separately above.
+                  </small>
                 </label>
               </div>
 
@@ -527,6 +1040,7 @@ function CanIAfford() {
                       {discount}% lower
                     </button>
                   ))}
+
                   <button
                     type="button"
                     onClick={() => setScenarioPrice(Number(formData.price))}
@@ -542,6 +1056,7 @@ function CanIAfford() {
                       {money(scenarioRemaining)}
                     </strong>
                   </div>
+
                   <div>
                     <span>Difference from original</span>
                     <strong>
@@ -571,28 +1086,56 @@ function CanIAfford() {
                 <div className="studio-verdict-symbol">{status.icon}</div>
                 <span className="studio-verdict-label">{status.label}</span>
                 <h3>{status.title}</h3>
-                <p>{getGuidance(result, Number(formData.price), formData.recurring)}</p>
+                <p>{getGuidance(scenarioAssessment, scenarioPrice, formData.recurring)}</p>
+
+                {formData.recurring && (
+                  <div className="studio-budget-check">
+                    <span>RECURRING COMMITMENT / 3 MONTHS</span>
+
+                    <div>
+                      <span>First payment</span>
+                      <strong>{money(scenarioPrice)}</strong>
+                    </div>
+
+                    <div>
+                      <span>Next 2 months</span>
+                      <strong>
+                        {money(scenarioAssessment.futureCommitment)}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Total 3-month commitment</span>
+                      <strong>
+                        {money(scenarioAssessment.threeMonthCommitment)}
+                      </strong>
+                    </div>
+                  </div>
+                )}
 
                 <div className="studio-verdict-numbers">
                   <div>
                     <span>Available after commitments</span>
-                    <strong>{money(result.available)}</strong>
+                    <strong>{money(scenarioAssessment.available)}</strong>
                   </div>
+
                   <div>
                     <span>After this purchase</span>
-                    <strong className={result.remaining < 0 ? 'studio-negative' : ''}>
-                      {money(result.remaining)}
+                    <strong className={scenarioRemaining < 0 ? 'studio-negative' : ''}>
+                      {money(scenarioRemaining)}
                     </strong>
                   </div>
                 </div>
 
-                {result.budgetRemaining !== null && (
+                {scenarioAssessment.budgetRemaining !== null && (
                   <div className="studio-budget-check">
                     <span>CATEGORY BUDGET / {formData.category.toUpperCase()}</span>
+
                     <div>
                       <span>Budget remaining before purchase</span>
-                      <strong>{money(result.budgetRemaining)}</strong>
+                      <strong>{money(scenarioAssessment.budgetRemaining)}</strong>
                     </div>
+
                     <div>
                       <span>Already spent this month</span>
                       <strong>{money(categorySpent)}</strong>
@@ -621,9 +1164,11 @@ function CanIAfford() {
               <button type="button" onClick={() => askPreset('What if I wait until next month?')}>
                 What if I wait?
               </button>
+
               <button type="button" onClick={() => askPreset('Can I find a cheaper option?')}>
                 Find a cheaper option
               </button>
+
               <button type="button" onClick={() => askPreset('Explain my category budget.')}>
                 Explain my budget
               </button>
@@ -666,6 +1211,7 @@ function CanIAfford() {
                   <small>Spending decision companion</small>
                 </div>
               </div>
+
               <button
                 type="button"
                 aria-label="Close chat"
@@ -698,6 +1244,7 @@ function CanIAfford() {
                 placeholder="Ask about your purchase..."
                 aria-label="Your question"
               />
+
               <button type="submit" disabled={!question.trim()}>
                 Send →
               </button>
