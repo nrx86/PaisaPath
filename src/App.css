@@ -5373,3 +5373,264 @@
 [data-theme="dark"] .login-prototype-notice .demo-dot {
   background: #D6B875;
 }
+
+/* =====================================
+   INTERACTIVE DASHBOARD CARDS
+===================================== */
+
+.clickable-stat {
+  width: 100%;
+  border: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.clickable-stat:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 22px rgba(37, 45, 41, 0.10);
+}
+
+.clickable-stat:active {
+  transform: translateY(-1px);
+}
+
+.clickable-stat:focus-visible,
+.clickable-category:focus-visible {
+  outline: 2px solid #4F806B;
+  outline-offset: 4px;
+}
+
+/* =====================================
+   CLICKABLE SPENDING CATEGORIES
+===================================== */
+
+.clickable-category {
+  display: block;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 12px;
+  margin: 0;
+  border-radius: 10px;
+  transition: background 0.2s ease;
+}
+
+.clickable-category:hover {
+  background: rgba(79, 128, 107, 0.08);
+}
+
+/* =====================================
+   TRANSACTION DETAILS PAGE
+===================================== */
+
+.transaction-details-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  animation: detailsFadeIn 0.3s ease;
+}
+
+@keyframes detailsFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Back button */
+
+.details-back-button {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 17px;
+  border: 1px solid #4F806B;
+  border-radius: 9px;
+  background: transparent;
+  color: #4F806B;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.details-back-button:hover {
+  background: #4F806B;
+  color: #FFFFFF;
+}
+
+/* Page introduction */
+
+.details-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.details-intro h2 {
+  margin: 0;
+  color: #252D29;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.details-intro p {
+  margin: 0;
+  color: #777F79;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Summary cards */
+
+.details-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.details-summary>div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  background: #FFFFFF;
+  border: 1px solid #E8E9E5;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(37, 45, 41, 0.04);
+}
+
+.details-summary span {
+  color: #777F79;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.details-summary strong {
+  color: #252D29;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+/* Transaction history */
+
+.details-transactions {
+  padding: 24px;
+  background: #FFFFFF;
+  border: 1px solid #E8E9E5;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(37, 45, 41, 0.04);
+}
+
+.details-transactions .dashboard-section-heading {
+  margin-bottom: 20px;
+}
+
+.details-transactions .dashboard-recent-list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Empty state */
+
+.transaction-details-page .dashboard-empty {
+  padding: 25px 10px;
+  text-align: center;
+  color: #777F79;
+}
+
+/* =====================================
+   DARK MODE
+===================================== */
+
+.dark .details-intro h2 {
+  color: #F5F2E9;
+}
+
+.dark .details-intro p {
+  color: #B8C0BA;
+}
+
+.dark .details-summary>div,
+.dark .details-transactions {
+  background: #252D29;
+  border-color: #414B44;
+}
+
+.dark .details-summary span {
+  color: #B8C0BA;
+}
+
+.dark .details-summary strong {
+  color: #F5F2E9;
+}
+
+.dark .clickable-category:hover {
+  background: rgba(79, 128, 107, 0.18);
+}
+
+.dark .clickable-stat:hover {
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
+}
+
+/* =====================================
+   RESPONSIVE DESIGN
+===================================== */
+
+@media (max-width: 600px) {
+  .transaction-details-page {
+    gap: 18px;
+  }
+
+  .details-intro h2 {
+    font-size: 23px;
+  }
+
+  .details-summary {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .details-summary>div {
+    padding: 19px;
+  }
+
+  .details-summary strong {
+    font-size: 23px;
+  }
+
+  .details-transactions {
+    padding: 16px;
+  }
+
+  .details-back-button {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .transaction-details-page,
+  .clickable-stat,
+  .clickable-category,
+  .details-back-button {
+    animation: none;
+    transition: none;
+  }
+}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { TransactionProvider } from './context/TransactionContext'
 import './App.css'
+import TransactionDetails from './pages/TransactionDetails'
 
 import Transactions from './pages/Transactions'
 import Dashboard from './pages/Dashboard'
@@ -190,6 +191,7 @@ function App() {
   const [activeNav, setActiveNav] = useState('Dashboard')
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [showLogin, setShowLogin] = useState(true)
+  const [detailPage, setDetailPage] = useState(null)
 
   const [theme, setTheme] = useState(() => {
     const savedTheme = localStorage.getItem('paisapath_theme')
@@ -226,30 +228,46 @@ function App() {
   }
 
   const handleNavigation = (pageName) => {
-    setActiveNav(pageName)
-    setIsMobileMenuOpen(false)
+  setActiveNav(pageName)
+  setDetailPage(null)
+  setIsMobileMenuOpen(false)
+}
+
+
+const renderPage = () => {
+  if (detailPage) {
+    return (
+      <TransactionDetails
+        type={detailPage.type}
+        category={detailPage.category}
+        onBack={() => setDetailPage(null)}
+      />
+    )
   }
 
-  const renderPage = () => {
-    switch (activeNav) {
-      case 'Dashboard':
-        return <Dashboard />
-      case 'Transactions':
-        return <Transactions />
-      case 'Budgets':
-        return <Budgets />
-      case 'Savings Goals':
-        return <SavingsGoals />
-      case 'Insights':
-        return <Insights />
-      case 'Can I Afford This?':
-        return <CanIAfford />
-      case 'Settings':
-        return <Settings />
-      default:
-        return <Dashboard />
-    }
+  switch (activeNav) {
+    case 'Dashboard':
+      return (
+        <Dashboard
+          onOpenDetails={(details) => setDetailPage(details)}
+        />
+      )
+    case 'Transactions':
+      return <Transactions />
+    case 'Budgets':
+      return <Budgets />
+    case 'Savings Goals':
+      return <SavingsGoals />
+    case 'Insights':
+      return <Insights />
+    case 'Can I Afford This?':
+      return <CanIAfford />
+    case 'Settings':
+      return <Settings />
+    default:
+      return <Dashboard />
   }
+}
 
   return (
     <TransactionProvider>
