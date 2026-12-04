@@ -7715,3 +7715,117 @@ button.dashboard-stat {
     flex-direction: column;
   }
 }
+
+.login-success {
+  color: var(--sage-green, #4F806B);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  margin: 4px 0;
+}
+
+.login-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* ----------------------------------
+   SIDEBAR PROFILE & LOGOUT BUTTON
+---------------------------------- */
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.profile-details {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.profile-details strong,
+.profile-details span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-menu {
+  appearance: none;
+  -webkit-appearance: none;
+  flex-shrink: 0;
+  border: 1px solid var(--border-color, #e7e5dc);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary, #6d756f);
+  padding: 8px 11px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.profile-menu:hover {
+  background: rgba(200, 117, 99, 0.10);
+  border-color: #c87563;
+  color: #c87563;
+}
+
+.profile-menu:focus-visible {
+  outline: 2px solid #4f806b;
+  outline-offset: 3px;
+}
+
+.savings-goal-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.savings-delete-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid rgba(200, 117, 99, 0.35);
+  border-radius: 9px;
+  background: transparent;
+  color: #C87563;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.savings-delete-button:hover {
+  background: rgba(200, 117, 99, 0.1);
+  border-color: #C87563;
+}
+
+.savings-delete-button:focus-visible {
+  outline: 2px solid #C87563;
+  outline-offset: 3px;
+}
+
+@media (max-width: 520px) {
+  .savings-goal-top {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .savings-goal-actions {
+    align-items: flex-end;
+    flex-direction: column;
+    gap: 8px;
+  }
+}

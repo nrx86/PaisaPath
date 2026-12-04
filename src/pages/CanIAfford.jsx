@@ -1,5 +1,8 @@
+
 import { useEffect, useMemo, useState } from 'react'
+import { supabase } from '../lib/supabaseClient'
 import { useTransactions } from '../context/TransactionContext'
+import { useBudgets } from '../context/BudgetContext'
 
 const categories = [
   'Food',
@@ -10,15 +13,6 @@ const categories = [
   'Health',
   'Other',
 ]
-
-function readLocalStorage(key, fallback) {
-  try {
-    const saved = localStorage.getItem(key)
-    return saved ? JSON.parse(saved) : fallback
-  } catch {
-    return fallback
-  }
-}
 
 function money(value) {
   const amount = Number(value) || 0
@@ -34,17 +28,17 @@ function getCurrentMonth() {
 
 function getToday() {
   const date = new Date()
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-
-  return `${year}-${month}-${day}`
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-')
 }
 
 function getCommitmentStatus(dueDate) {
   const today = new Date(`${getToday()}T00:00:00`)
   const due = new Date(`${dueDate}T00:00:00`)
-  const difference = Math.round((due - today) / (1000 * 60 * 60 * 24))
+  const difference = Math.round((due - today) / 86400000)
 
   if (Number.isNaN(difference)) return 'Date unavailable'
   if (difference < 0) return 'Overdue'
@@ -61,13 +55,35 @@ function advanceMonthlyDate(dateString) {
     nextMonth.getMonth() + 1,
     0,
   ).getDate()
-  const nextDay = Math.min(day, lastDay)
 
   return [
     nextMonth.getFullYear(),
     String(nextMonth.getMonth() + 1).padStart(2, '0'),
-    String(nextDay).padStart(2, '0'),
+    String(Math.min(day, lastDay)).padStart(2, '0'),
   ].join('-')
+}
+
+function mapCommitment(item) {
+  return {
+    id: item.id,
+    title: item.title,
+    amount: Number(item.amount),
+    category: item.category,
+    dueDate: item.due_date,
+    frequency: item.recurrence === 'monthly' ? 'monthly' : 'once',
+    status: item.status === 'paid' ? 'paid' : 'unpaid',
+  }
+}
+
+function getCommitmentPayload(formData) {
+  return {
+    title: formData.title.trim(),
+    amount: Number(formData.amount),
+    category: formData.category,
+    due_date: formData.dueDate,
+    recurrence: formData.frequency === 'monthly' ? 'monthly' : 'one_time',
+    status: 'upcoming',
+  }
 }
 
 function assessPurchase({
@@ -102,8 +118,6 @@ function assessPurchase({
   }
 
   const monthlyCost = recurring ? price : 0
-  const threeMonthCommitment = monthlyCost * 3
-  const futureCommitment = recurring ? monthlyCost * 2 : 0
 
   return {
     status,
@@ -112,8 +126,8 @@ function assessPurchase({
     commitments,
     budgetRemaining,
     monthlyCost,
-    threeMonthCommitment,
-    futureCommitment,
+    threeMonthCommitment: monthlyCost * 3,
+    futureCommitment: monthlyCost * 2,
   }
 }
 
@@ -160,10 +174,7 @@ function getAssistantReply(question, result, formData) {
     return `Try the scenario controls to test a lower price. Every ₹100 reduction increases the amount left after purchase by ₹100. Your current estimated remainder is ${money(result.remaining)}.`
   }
 
-  if (
-    q.includes('budget') ||
-    q.includes('category')
-  ) {
+  if (q.includes('budget') || q.includes('category')) {
     return result.budgetRemaining === null
       ? `There is no saved monthly budget for ${formData.category}. The assessment is currently based on your overall available spending amount.`
       : `Your ${formData.category} budget has ${money(result.budgetRemaining)} remaining before this purchase.`
@@ -183,24 +194,30 @@ function getAssistantReply(question, result, formData) {
 }
 
 function CanIAfford() {
-  const { transactions = [], openingBalance = 0, addTransaction } = useTransactions()
+  const {
+    transactions = [],
+    openingBalance = 0,
+    addTransaction,
+    deleteTransaction,
+  } = useTransactions()
 
-  const currentMonth = getCurrentMonth()
+  const {
+    budgets = {},
+    loading: budgetsLoading,
+    error: budgetsError,
+  } = useBudgets()
 
-  const budgets = useMemo(
-    () => readLocalStorage('paisapath_budgets', {}),
-    [],
-  )
+  const [userId, setUserId] = useState(null)
 
-  const savingsGoals = useMemo(
-    () => readLocalStorage('paisapath_savings_goals', []),
-    [],
-  )
+  const [savingsGoals, setSavingsGoals] = useState([])
+  const [savingsLoading, setSavingsLoading] = useState(true)
+  const [savingsError, setSavingsError] = useState('')
 
-  const [commitments, setCommitments] = useState(() => {
-    const saved = readLocalStorage('paisapath_commitments', [])
-    return Array.isArray(saved) ? saved : []
-  })
+  const [commitments, setCommitments] = useState([])
+  const [commitmentsLoading, setCommitmentsLoading] = useState(true)
+  const [commitmentsError, setCommitmentsError] = useState('')
+  const [savingCommitment, setSavingCommitment] = useState(false)
+  const [processingPaymentId, setProcessingPaymentId] = useState(null)
 
   const [commitmentForm, setCommitmentForm] = useState({
     title: '',
@@ -212,9 +229,124 @@ function CanIAfford() {
 
   const [editingCommitmentId, setEditingCommitmentId] = useState(null)
 
+  const currentMonth = getCurrentMonth()
+
+  // Identify the authenticated user.
   useEffect(() => {
-    localStorage.setItem('paisapath_commitments', JSON.stringify(commitments))
-  }, [commitments])
+    let active = true
+
+    const loadUser = async () => {
+      const { data, error } = await supabase.auth.getUser()
+
+      if (!active) return
+
+      if (error) {
+        setCommitmentsError(error.message)
+        setSavingsError(error.message)
+        setCommitmentsLoading(false)
+        setSavingsLoading(false)
+        return
+      }
+
+      if (!data.user) {
+        setCommitmentsError('Please sign in to view your commitments.')
+        setSavingsError('Please sign in to view your savings goals.')
+        setCommitmentsLoading(false)
+        setSavingsLoading(false)
+        return
+      }
+
+      setUserId(data.user.id)
+    }
+
+    loadUser()
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // Load savings goals from Supabase.
+  useEffect(() => {
+    if (!userId) return
+
+    let active = true
+
+    const loadSavingsGoals = async () => {
+      setSavingsLoading(true)
+      setSavingsError('')
+
+      try {
+        const { data, error } = await supabase
+          .from('savings_goals')
+          .select('id, title, target_amount, saved_amount, deadline')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+
+        if (error) throw error
+
+        if (active) {
+          setSavingsGoals((data || []).map((goal) => ({
+            id: goal.id,
+            title: goal.title,
+            target: Number(goal.target_amount),
+            saved: Number(goal.saved_amount),
+            deadline: goal.deadline || '',
+          })))
+        }
+      } catch (error) {
+        if (active) {
+          setSavingsError(error.message || 'Unable to load savings goals.')
+        }
+      } finally {
+        if (active) setSavingsLoading(false)
+      }
+    }
+
+    loadSavingsGoals()
+
+    return () => {
+      active = false
+    }
+  }, [userId])
+
+  // Load this user's commitments from Supabase.
+  useEffect(() => {
+    if (!userId) return
+
+    let active = true
+
+    const loadCommitments = async () => {
+      setCommitmentsLoading(true)
+      setCommitmentsError('')
+
+      try {
+        const { data, error } = await supabase
+          .from('commitments')
+          .select('*')
+          .eq('user_id', userId)
+          .order('due_date', { ascending: true })
+
+        if (error) throw error
+
+        if (active) {
+          setCommitments((data || []).map(mapCommitment))
+        }
+      } catch (error) {
+        if (active) {
+          setCommitmentsError(error.message || 'Unable to load commitments.')
+        }
+      } finally {
+        if (active) setCommitmentsLoading(false)
+      }
+    }
+
+    loadCommitments()
+
+    return () => {
+      active = false
+    }
+  }, [userId])
 
   const monthlyBudgets = budgets[currentMonth] || {}
 
@@ -222,13 +354,8 @@ function CanIAfford() {
     return transactions.reduce((balance, item) => {
       const amount = Number(item.amount) || 0
 
-      if (item.type === 'income') {
-        return balance + amount
-      }
-
-      if (item.type === 'expense') {
-        return balance - amount
-      }
+      if (item.type === 'income') return balance + amount
+      if (item.type === 'expense') return balance - amount
 
       return balance
     }, Number(openingBalance) || 0)
@@ -253,7 +380,7 @@ function CanIAfford() {
     return outstandingCommitments
       .filter((item) => {
         const due = new Date(`${item.dueDate}T00:00:00`)
-        const difference = Math.round((due - today) / (1000 * 60 * 60 * 24))
+        const difference = Math.round((due - today) / 86400000)
         return difference >= 0 && difference <= 7
       })
       .reduce((total, item) => total + (Number(item.amount) || 0), 0)
@@ -276,16 +403,14 @@ function CanIAfford() {
   }, [transactions, currentMonth])
 
   const savingsSummary = useMemo(() => {
-    const goals = Array.isArray(savingsGoals) ? savingsGoals : []
-
-    const totalSaved = goals.reduce(
+    const totalSaved = savingsGoals.reduce(
       (total, goal) => total + (Number(goal.saved) || 0),
-      0
+      0,
     )
 
-    const totalTarget = goals.reduce(
+    const totalTarget = savingsGoals.reduce(
       (total, goal) => total + (Number(goal.target) || 0),
-      0
+      0,
     )
 
     const remainingTarget = Math.max(totalTarget - totalSaved, 0)
@@ -299,8 +424,8 @@ function CanIAfford() {
       totalTarget,
       remainingTarget,
       progress,
-      goalCount: goals.length,
-      goals,
+      goalCount: savingsGoals.length,
+      goals: savingsGoals,
     }
   }, [savingsGoals])
 
@@ -348,11 +473,19 @@ function CanIAfford() {
 
   const handleCommitmentChange = (event) => {
     const { name, value } = event.target
-    setCommitmentForm((previous) => ({ ...previous, [name]: value }))
+
+    setCommitmentForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }))
   }
 
-  const saveCommitment = (event) => {
+  // Create or update a commitment.
+  const saveCommitment = async (event) => {
     event.preventDefault()
+
+    if (!userId || savingCommitment) return
+
     const amount = Number(commitmentForm.amount)
 
     if (
@@ -362,27 +495,55 @@ function CanIAfford() {
       !commitmentForm.dueDate
     ) return
 
-    if (editingCommitmentId !== null) {
-      setCommitments((previous) => previous.map((item) =>
-        item.id === editingCommitmentId
-          ? { ...item, ...commitmentForm, title: commitmentForm.title.trim(), amount }
-          : item
-      ))
-    } else {
-      setCommitments((previous) => [
-        ...previous,
-        {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-          ...commitmentForm,
-          title: commitmentForm.title.trim(),
-          amount,
-          status: 'unpaid',
-        },
-      ])
-    }
+    setSavingCommitment(true)
+    setCommitmentsError('')
 
-    resetCommitmentForm()
-    setResult(null)
+    try {
+      const payload = getCommitmentPayload(commitmentForm)
+
+      if (editingCommitmentId !== null) {
+        const { data, error } = await supabase
+          .from('commitments')
+          .update(payload)
+          .eq('id', editingCommitmentId)
+          .eq('user_id', userId)
+          .select()
+          .single()
+
+        if (error) throw error
+
+        setCommitments((previous) =>
+          previous.map((item) =>
+            item.id === editingCommitmentId
+              ? mapCommitment(data)
+              : item
+          )
+        )
+      } else {
+        const { data, error } = await supabase
+          .from('commitments')
+          .insert({
+            ...payload,
+            user_id: userId,
+          })
+          .select()
+          .single()
+
+        if (error) throw error
+
+        setCommitments((previous) => [
+          ...previous,
+          mapCommitment(data),
+        ])
+      }
+
+      resetCommitmentForm()
+      setResult(null)
+    } catch (error) {
+      setCommitmentsError(error.message || 'Unable to save commitment.')
+    } finally {
+      setSavingCommitment(false)
+    }
   }
 
   const editCommitment = (item) => {
@@ -393,47 +554,119 @@ function CanIAfford() {
       dueDate: item.dueDate,
       frequency: item.frequency,
     })
+
     setEditingCommitmentId(item.id)
+
     document.getElementById('studio-commitment-form')?.scrollIntoView({
       behavior: 'smooth',
       block: 'center',
     })
   }
 
-  const deleteCommitment = (id) => {
-    setCommitments((previous) => previous.filter((item) => item.id !== id))
-    if (editingCommitmentId === id) resetCommitmentForm()
-    setResult(null)
+  // Delete a commitment.
+  const deleteCommitment = async (id) => {
+    if (!userId) return
+
+    const confirmed = window.confirm(
+      'Are you sure you want to delete this commitment?'
+    )
+
+    if (!confirmed) return
+
+    setCommitmentsError('')
+
+    try {
+      const { error } = await supabase
+        .from('commitments')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', userId)
+
+      if (error) throw error
+
+      setCommitments((previous) =>
+        previous.filter((item) => item.id !== id)
+      )
+
+      if (editingCommitmentId === id) resetCommitmentForm()
+
+      setResult(null)
+    } catch (error) {
+      setCommitmentsError(error.message || 'Unable to delete commitment.')
+    }
   }
 
-  const markCommitmentPaid = (id, recordExpense) => {
-    const item = commitments.find((commitment) => commitment.id === id)
+  // Mark a commitment paid.
+  const markCommitmentPaid = async (id, recordExpense) => {
+    if (!userId || processingPaymentId !== null) return
+
+    const item = commitments.find((entry) => entry.id === id)
+
     if (!item || item.status !== 'unpaid') return
 
-    if (recordExpense) {
-      addTransaction({
-        title: item.title,
-        category: item.category,
-        amount: Number(item.amount),
-        type: 'expense',
-        date: getToday(),
-      })
-    }
+    setProcessingPaymentId(id)
+    setCommitmentsError('')
 
-    setCommitments((previous) => previous.map((commitment) => {
-      if (commitment.id !== id) return commitment
+    let insertedTransaction = null
 
-      if (commitment.frequency === 'monthly') {
-        return {
-          ...commitment,
-          dueDate: advanceMonthlyDate(commitment.dueDate),
+    try {
+      // Record the expense first, only when explicitly requested.
+      if (recordExpense) {
+        insertedTransaction = await addTransaction({
+          title: item.title,
+          category: item.category,
+          amount: Number(item.amount),
+          type: 'expense',
+          date: getToday(),
+        })
+      }
+
+      const updates = item.frequency === 'monthly'
+        ? {
+            due_date: advanceMonthlyDate(item.dueDate),
+            status: 'upcoming',
+          }
+        : {
+            status: 'paid',
+          }
+
+      const { data, error } = await supabase
+        .from('commitments')
+        .update(updates)
+        .eq('id', id)
+        .eq('user_id', userId)
+        .select()
+        .single()
+
+      if (error) throw error
+
+      setCommitments((previous) =>
+        previous.map((entry) =>
+          entry.id === id ? mapCommitment(data) : entry
+        )
+      )
+
+      setResult(null)
+    } catch (error) {
+      // Best-effort rollback if transaction creation succeeded
+      // but the commitment update failed.
+      if (insertedTransaction?.id) {
+        try {
+          await deleteTransaction(insertedTransaction.id)
+        } catch (rollbackError) {
+          console.error(
+            'Commitment rollback failed. Please check transactions manually:',
+            rollbackError,
+          )
         }
       }
 
-      return { ...commitment, status: 'paid' }
-    }))
-
-    setResult(null)
+      setCommitmentsError(
+        error.message || 'Unable to update payment status.'
+      )
+    } finally {
+      setProcessingPaymentId(null)
+    }
   }
 
   const handleChange = (event) => {
@@ -464,9 +697,7 @@ function CanIAfford() {
           Number(value) < 0,
       ) ||
       Number(formData.price) <= 0
-    ) {
-      return
-    }
+    ) return
 
     const evaluation = assessPurchase({
       balance: recordedBalance,
@@ -558,6 +789,30 @@ function CanIAfford() {
   return (
     <main className="decision-studio">
 
+      {(budgetsLoading || savingsLoading || commitmentsLoading) && (
+        <div className="studio-data-note" role="status">
+          Loading your financial data...
+        </div>
+      )}
+
+      {budgetsError && (
+        <div className="studio-data-note" role="alert">
+          Your budgets could not be loaded: {budgetsError}
+        </div>
+      )}
+
+      {savingsError && (
+        <div className="studio-data-note" role="alert">
+          Your savings goals could not be loaded: {savingsError}
+        </div>
+      )}
+
+      {commitmentsError && (
+        <div className="studio-data-note" role="alert">
+          Commitments: {commitmentsError}
+        </div>
+      )}
+
       <header className="studio-header">
         <div>
           <span className="studio-eyebrow">PAISAPATH / SPENDING INTELLIGENCE</span>
@@ -620,7 +875,16 @@ function CanIAfford() {
           <span className="studio-heading-icon">↗</span>
         </div>
 
-        {savingsSummary.goalCount === 0 ? (
+        {savingsLoading ? (
+          <div className="studio-savings-empty">
+            <h3>Loading savings goals...</h3>
+          </div>
+        ) : savingsError ? (
+          <div className="studio-savings-empty" role="alert">
+            <h3>Unable to load savings goals</h3>
+            <p>{savingsError}</p>
+          </div>
+        ) : savingsSummary.goalCount === 0 ? (
           <div className="studio-savings-empty">
             <h3>No savings goals yet</h3>
             <p>
@@ -678,10 +942,7 @@ function CanIAfford() {
                   : 0
 
                 return (
-                  <div
-                    className="studio-savings-goal"
-                    key={goal.id}
-                  >
+                  <div className="studio-savings-goal" key={goal.id}>
                     <div className="studio-savings-goal-heading">
                       <strong>{goal.title}</strong>
                       <span>{progress.toFixed(1)}%</span>
@@ -802,8 +1063,16 @@ function CanIAfford() {
             </label>
           </div>
 
-          <button type="submit" className="studio-evaluate-button">
-            {editingCommitmentId !== null ? 'Update commitment' : 'Add commitment'}
+          <button
+            type="submit"
+            className="studio-evaluate-button"
+            disabled={savingCommitment || !userId}
+          >
+            {savingCommitment
+              ? 'Saving...'
+              : editingCommitmentId !== null
+                ? 'Update commitment'
+                : 'Add commitment'}
             <span>→</span>
           </button>
 
@@ -815,13 +1084,17 @@ function CanIAfford() {
         </form>
 
         <div className="studio-commitment-list">
-          {commitments.length === 0 ? (
+          {commitmentsLoading ? (
+            <p>Loading commitments...</p>
+          ) : commitments.length === 0 ? (
             <p>No commitments added yet. Add a bill or payment above.</p>
           ) : (
             commitments.map((item) => {
               const status = item.status === 'paid'
                 ? 'Paid'
                 : getCommitmentStatus(item.dueDate)
+
+              const isProcessing = processingPaymentId === item.id
 
               return (
                 <article className="studio-commitment-item" key={item.id}>
@@ -847,25 +1120,35 @@ function CanIAfford() {
                         <>
                           <button
                             type="button"
+                            disabled={isProcessing || processingPaymentId !== null}
                             onClick={() => markCommitmentPaid(item.id, true)}
                           >
-                            Paid + record
+                            {isProcessing ? 'Processing...' : 'Paid + record'}
                           </button>
 
                           <button
                             type="button"
+                            disabled={isProcessing || processingPaymentId !== null}
                             onClick={() => markCommitmentPaid(item.id, false)}
                           >
                             Already recorded
                           </button>
 
-                          <button type="button" onClick={() => editCommitment(item)}>
+                          <button
+                            type="button"
+                            onClick={() => editCommitment(item)}
+                            disabled={processingPaymentId !== null}
+                          >
                             Edit
                           </button>
                         </>
                       )}
 
-                      <button type="button" onClick={() => deleteCommitment(item.id)}>
+                      <button
+                        type="button"
+                        onClick={() => deleteCommitment(item.id)}
+                        disabled={processingPaymentId !== null}
+                      >
                         Delete
                       </button>
                     </div>
@@ -878,7 +1161,6 @@ function CanIAfford() {
       </section>
 
       <section className="studio-workspace">
-
         <div className="studio-main-column">
 
           <section className="studio-card studio-purchase-card">
@@ -892,7 +1174,6 @@ function CanIAfford() {
             </div>
 
             <form onSubmit={handleEvaluate} className="studio-form">
-
               <label className="studio-field studio-field-wide">
                 <span>Purchase name</span>
                 <input
@@ -1018,7 +1299,9 @@ function CanIAfford() {
                   max={Math.max(Number(formData.price) * 1.5, 100)}
                   step="1"
                   value={scenarioPrice}
-                  onChange={(event) => setScenarioPrice(Number(event.target.value))}
+                  onChange={(event) =>
+                    setScenarioPrice(Number(event.target.value))
+                  }
                 />
 
                 <div className="studio-slider-labels">
@@ -1070,7 +1353,6 @@ function CanIAfford() {
         </div>
 
         <aside className="studio-side-column">
-
           <section className="studio-card studio-verdict-card">
             <span className="studio-step">04 / YOUR ASSESSMENT</span>
             <h2>The verdict</h2>
@@ -1086,7 +1368,13 @@ function CanIAfford() {
                 <div className="studio-verdict-symbol">{status.icon}</div>
                 <span className="studio-verdict-label">{status.label}</span>
                 <h3>{status.title}</h3>
-                <p>{getGuidance(scenarioAssessment, scenarioPrice, formData.recurring)}</p>
+                <p>
+                  {getGuidance(
+                    scenarioAssessment,
+                    scenarioPrice,
+                    formData.recurring,
+                  )}
+                </p>
 
                 {formData.recurring && (
                   <div className="studio-budget-check">
@@ -1099,16 +1387,12 @@ function CanIAfford() {
 
                     <div>
                       <span>Next 2 months</span>
-                      <strong>
-                        {money(scenarioAssessment.futureCommitment)}
-                      </strong>
+                      <strong>{money(scenarioAssessment.futureCommitment)}</strong>
                     </div>
 
                     <div>
                       <span>Total 3-month commitment</span>
-                      <strong>
-                        {money(scenarioAssessment.threeMonthCommitment)}
-                      </strong>
+                      <strong>{money(scenarioAssessment.threeMonthCommitment)}</strong>
                     </div>
                   </div>
                 )}
@@ -1161,15 +1445,24 @@ function CanIAfford() {
             </p>
 
             <div className="studio-ask-prompts">
-              <button type="button" onClick={() => askPreset('What if I wait until next month?')}>
+              <button
+                type="button"
+                onClick={() => askPreset('What if I wait until next month?')}
+              >
                 What if I wait?
               </button>
 
-              <button type="button" onClick={() => askPreset('Can I find a cheaper option?')}>
+              <button
+                type="button"
+                onClick={() => askPreset('Can I find a cheaper option?')}
+              >
                 Find a cheaper option
               </button>
 
-              <button type="button" onClick={() => askPreset('Explain my category budget.')}>
+              <button
+                type="button"
+                onClick={() => askPreset('Explain my category budget.')}
+              >
                 Explain my budget
               </button>
             </div>
@@ -1195,7 +1488,10 @@ function CanIAfford() {
       </footer>
 
       {chatOpen && (
-        <div className="studio-chat-overlay" onMouseDown={() => setChatOpen(false)}>
+        <div
+          className="studio-chat-overlay"
+          onMouseDown={() => setChatOpen(false)}
+        >
           <section
             className="studio-chat-panel"
             role="dialog"
@@ -1230,7 +1526,11 @@ function CanIAfford() {
               {messages.map((message, index) => (
                 <div
                   key={index}
-                  className={`studio-chat-message ${message.role === 'user' ? 'user-message' : 'assistant-message'}`}
+                  className={`studio-chat-message ${
+                    message.role === 'user'
+                      ? 'user-message'
+                      : 'assistant-message'
+                  }`}
                 >
                   {message.text}
                 </div>

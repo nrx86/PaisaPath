@@ -1,6 +1,7 @@
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTransactions } from '../context/TransactionContext'
+import { useBudgets } from '../context/BudgetContext'
 
 const budgetCategories = [
   'Food',
@@ -14,20 +15,12 @@ const budgetCategories = [
 
 function Budgets() {
   const { transactions } = useTransactions()
+  const { budgets, saveBudget, loading, error } = useBudgets()
 
-  const currentMonth = new Date().toLocaleDateString('en-CA', {
-    year: 'numeric',
-    month: '2-digit',
-  })
-
-  const [budgets, setBudgets] = useState(() => {
-    try {
-      const saved = localStorage.getItem('paisapath_budgets')
-      return saved ? JSON.parse(saved) : {}
-    } catch {
-      return {}
-    }
-  })
+  const date = new Date()
+  const currentMonth = `${date.getFullYear()}-${String(
+    date.getMonth() + 1
+  ).padStart(2, '0')}`
 
   const [formData, setFormData] = useState({
     category: 'Food',
@@ -36,10 +29,7 @@ function Budgets() {
 
   const [showForm, setShowForm] = useState(false)
   const [formError, setFormError] = useState('')
-
-  useEffect(() => {
-    localStorage.setItem('paisapath_budgets', JSON.stringify(budgets))
-  }, [budgets])
+  const [saving, setSaving] = useState(false)
 
   const monthlyBudgets = budgets[currentMonth] || {}
 
@@ -47,17 +37,17 @@ function Budgets() {
     .filter(
       (item) =>
         item.type === 'expense' &&
-        item.date.startsWith(currentMonth)
+        item.date?.startsWith(currentMonth)
     )
     .reduce((totals, item) => {
       totals[item.category] =
-        (totals[item.category] || 0) + item.amount
+        (totals[item.category] || 0) + Number(item.amount || 0)
 
       return totals
     }, {})
 
   const totalBudget = Object.values(monthlyBudgets)
-    .reduce((total, amount) => total + amount, 0)
+    .reduce((total, amount) => total + Number(amount || 0), 0)
 
   const totalSpent = Object.keys(monthlyBudgets)
     .reduce(
@@ -67,7 +57,10 @@ function Budgets() {
     )
 
   const unbudgetedSpending = Object.keys(categorySpending)
-    .filter((category) => !monthlyBudgets[category])
+    .filter(
+      (category) =>
+        !Object.prototype.hasOwnProperty.call(monthlyBudgets, category)
+    )
     .reduce(
       (total, category) => total + categorySpending[category],
       0
@@ -79,7 +72,7 @@ function Budgets() {
     `${amount < 0 ? '-' : ''}₹${Math.abs(amount).toLocaleString('en-IN')}`
 
   const getBudgetStatus = (spent, limit) => {
-    const percentage = (spent / limit) * 100
+    const percentage = limit > 0 ? (spent / limit) * 100 : 0
 
     if (percentage > 100) {
       return {
@@ -116,7 +109,7 @@ function Budgets() {
 
   const warningCount = budgetEntries.filter(([category, limit]) => {
     const spent = categorySpending[category] || 0
-    const percentage = (spent / limit) * 100
+    const percentage = limit > 0 ? (spent / limit) * 100 : 0
 
     return percentage >= 80 && percentage <= 100
   }).length
@@ -144,7 +137,7 @@ function Budgets() {
     setFormError('')
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
 
     const amount = Number(formData.amount)
@@ -154,25 +147,39 @@ function Budgets() {
       return
     }
 
-    setBudgets((previous) => ({
-      ...previous,
-      [currentMonth]: {
-        ...previous[currentMonth],
-        [formData.category]: amount,
-      },
-    }))
-
-    setFormData({
-      category: 'Food',
-      amount: '',
-    })
-
+    setSaving(true)
     setFormError('')
-    setShowForm(false)
+
+    try {
+      await saveBudget(formData.category, amount, currentMonth)
+
+      setFormData({
+        category: 'Food',
+        amount: '',
+      })
+
+      setShowForm(false)
+    } catch (err) {
+      setFormError(
+        err.message || 'Unable to save budget. Please try again.'
+      )
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
     <div className="budgets-page redesigned-budgets">
+
+      {loading && (
+        <p role="status">Loading your budgets...</p>
+      )}
+
+      {error && (
+        <p className="budget-form-error" role="alert">
+          {error}
+        </p>
+      )}
 
       {/* Introduction */}
       <section className="budgets-intro">
@@ -337,8 +344,12 @@ function Budgets() {
               Cancel
             </button>
 
-            <button type="submit" className="budget-save-button">
-              Save budget
+            <button
+              type="submit"
+              className="budget-save-button"
+              disabled={saving}
+            >
+              {saving ? 'Saving...' : 'Save budget'}
             </button>
           </div>
 
@@ -370,7 +381,7 @@ function Budgets() {
           <div className="budget-tracking-list">
             {budgetEntries.map(([category, limit]) => {
               const spent = categorySpending[category] || 0
-              const percentage = (spent / limit) * 100
+              const percentage = limit > 0 ? (spent / limit) * 100 : 0
               const progress = Math.min(percentage, 100)
               const status = getBudgetStatus(spent, limit)
 
