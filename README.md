@@ -511,20 +511,19 @@ These are potential future enhancements and are not claims about currently imple
 
 ---
 
+
 ## 👥 Team CLAUDE'S PLAN
 
 PaisaPath was developed by Team **CLAUDE'S PLAN**.
 
-| Team Member | Role |
-|---|---|
-| Garvit | Development and collaboration |
-| Jayesh | Development and collaboration |
-| Chirag | Development and collaboration |
-| Nikhil | Team Lead and development |
+| Team Member | Role | GitHub |
+|---|---|---|
+| Garvit | Development and collaboration | [@GarvitxBatra](https://github.com/GarvitxBatra) |
+| Jayesh | Development and collaboration | [@Jayesh-Gi](https://github.com/Jayesh-Gi) |
+| Chirag | Development and collaboration | — |
+| Nikhil | Team Lead and development | [@nrx86](https://github.com/nrx86) |
 
 We worked together to transform an idea into a functional web application through planning, implementation, testing and presentation.
-
----
 
 ## 🏆 Event
 
